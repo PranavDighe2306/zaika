@@ -6,7 +6,18 @@ const LANES = [50, 150, 250];
 const PLAYER_Y = 330;
 const SNACKS = ['🥟', '🍨', '🥭', '🍪'];
 
-/** Three-lane runner: the waiter chases a runaway curry, grabs snacks and dodges chairs. */
+/** What appears next: mostly snacks, some dangers, and now and then a reward. */
+function nextThing() {
+  const r = Math.random();
+  const lane = Math.floor(Math.random() * 3);
+  if (r < 0.06) return { lane, kind: 'board', icon: '🛹' };
+  if (r < 0.13) return { lane, kind: 'star', icon: '⭐' };
+  if (r < 0.34) return { lane, kind: 'danger', icon: '🪑' };
+  if (r < 0.46) return { lane, kind: 'danger', icon: '👾', monster: true };
+  return { lane, kind: 'snack', icon: SNACKS[Math.floor(Math.random() * SNACKS.length)] };
+}
+
+/** Three-lane runner: the waiter chases a runaway curry, grabs snacks and dodges chairs and monsters. */
 export default function WaiterDash() {
   const canvas = useRef(null);
   const lane = useRef(1);
@@ -24,6 +35,7 @@ export default function WaiterDash() {
     let points = 0;
     let time = 0;
     let wait = 0;
+    let ride = 0; // seconds of skateboard left: nothing can trip the waiter
     let x = LANES[lane.current];
     let last = null;
     let frame;
@@ -39,6 +51,12 @@ export default function WaiterDash() {
       things.forEach((t) => emoji(t.icon, LANES[t.lane], t.y));
       emoji('🍛', 150 + Math.sin(time * 2) * 100, 36);
       emoji('🤵', x, PLAYER_Y, 52);
+      if (ride > 0) {
+        emoji('🛹', x, PLAYER_Y + 36, 34);
+        c.font = 'bold 14px sans-serif';
+        c.fillStyle = '#5a3a1a';
+        c.fillText(`Skateboard ${Math.ceil(ride)}s`, W / 2, H - 14);
+      }
     }
 
     function tick(now) {
@@ -46,17 +64,22 @@ export default function WaiterDash() {
       last = now;
       time += dt;
       wait -= dt;
+      ride = Math.max(0, ride - dt);
       const speed = 160 + Math.min(time * 6, 220);
       if (wait <= 0) {
-        const chair = Math.random() < 0.45;
-        things.push({ lane: Math.floor(Math.random() * 3), y: 60, chair, icon: chair ? '🪑' : SNACKS[Math.floor(Math.random() * SNACKS.length)] });
+        things.push({ ...nextThing(), y: 60 });
         wait = 150 / speed;
       }
       x += (LANES[lane.current] - x) * Math.min(dt * 18, 1);
       for (const t of things) {
-        t.y += speed * dt;
+        t.y += speed * dt * (t.monster ? 1.3 : 1);
+        // A monster runs faster and hops one lane, early enough to be dodged.
+        if (t.monster && !t.hopped && t.y > 140) {
+          t.hopped = true;
+          t.lane = t.lane === 1 ? (Math.random() < 0.5 ? 0 : 2) : 1;
+        }
         if (!t.done && t.lane === lane.current && Math.abs(t.y - PLAYER_Y) < 30) {
-          if (t.chair) {
+          if (t.kind === 'danger' && ride <= 0) {
             draw();
             setBest((b) => Math.max(b, points));
             setOver(true);
@@ -64,8 +87,11 @@ export default function WaiterDash() {
             return;
           }
           t.done = true;
-          points += 1;
-          setScore(points);
+          if (t.kind === 'board') ride = 6;
+          if (t.kind !== 'danger') {
+            points += t.kind === 'star' ? 5 : 1;
+            setScore(points);
+          }
         }
       }
       things = things.filter((t) => !t.done && t.y < H + 30);
@@ -95,8 +121,9 @@ export default function WaiterDash() {
     <section className="card-light mt-3 p-4" aria-labelledby="dash-title">
       <h2 id="dash-title" className="font-display text-xl font-bold text-ink">Waiter Dash</h2>
       <p className="text-sm text-ink-soft" aria-live="polite">
-        {over ? `Crash! You caught ${score}. Best: ${best}.` : `Catch snacks, dodge chairs. Score: ${score}`}
+        {over ? `Crash! You caught ${score}. Best: ${best}.` : `Dodge chairs and monsters. Score: ${score}`}
       </p>
+      <p className="text-xs text-ink-soft">⭐ is 5 points. 🛹 lets you smash through for 6 seconds.</p>
       <canvas ref={canvas} width={W} height={H} className="mx-auto mt-3 w-full max-w-xs touch-none rounded-xl" aria-label="Waiter Dash game area"
         onPointerDown={(e) => { touchX.current = e.clientX; }}
         onPointerUp={(e) => {
