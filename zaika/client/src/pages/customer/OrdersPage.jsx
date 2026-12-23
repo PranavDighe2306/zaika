@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import { Link, useLocation, useParams } from 'react-router-dom';
 import { ClipboardList, Loader2, Wifi, WifiOff } from 'lucide-react';
 import { useTableSession } from '../../context/TableSessionContext.jsx';
@@ -11,6 +12,62 @@ const TONE = {
   done: 'bg-status-available/15 text-status-available',
   bad: 'bg-status-bill/15 text-status-bill',
 };
+
+const WAITING = ['pending', 'accepted', 'preparing', 'ready'];
+const DISHES = [['🍛', 'curry'], ['🥟', 'dumpling'], ['🍚', 'rice'], ['🍨', 'ice cream'], ['🥭', 'mango'], ['☕', 'tea']];
+
+const deal = () => [...DISHES, ...DISHES]
+  .map(([icon, name]) => ({ icon, name, sort: Math.random() }))
+  .sort((a, b) => a.sort - b.sort);
+
+/** Find-the-pairs game to pass the time until the food arrives. Runs entirely on the guest's phone. */
+function WaitingGame() {
+  const [cards, setCards] = useState(deal);
+  const [open, setOpen] = useState([]);
+  const [found, setFound] = useState([]);
+  const [tries, setTries] = useState(0);
+  const won = found.length === DISHES.length;
+
+  useEffect(() => {
+    if (open.length < 2) return undefined;
+    const [a, b] = open;
+    const match = cards[a].name === cards[b].name;
+    const id = setTimeout(() => {
+      if (match) setFound((f) => [...f, cards[a].name]);
+      setOpen([]);
+    }, match ? 250 : 800);
+    return () => clearTimeout(id);
+  }, [open, cards]);
+
+  function flip(i) {
+    if (open.length === 2 || open.includes(i) || found.includes(cards[i].name)) return;
+    if (open.length === 1) setTries((t) => t + 1);
+    setOpen([...open, i]);
+  }
+
+  function restart() { setCards(deal()); setOpen([]); setFound([]); setTries(0); }
+
+  return (
+    <section className="card-light mt-6 p-4" aria-labelledby="game-title">
+      <h2 id="game-title" className="font-display text-xl font-bold text-ink">Match the dishes</h2>
+      <p className="text-sm text-ink-soft" aria-live="polite">
+        {won ? `All pairs found in ${tries} tries.` : `Find the pairs while you wait. Tries: ${tries}`}
+      </p>
+      <div className="mt-3 grid grid-cols-4 gap-2">
+        {cards.map((c, i) => {
+          const shown = open.includes(i) || found.includes(c.name);
+          return (
+            <button key={i} type="button" onClick={() => flip(i)} aria-label={shown ? c.name : `Hidden card ${i + 1}`}
+              className={cn('aspect-square rounded-xl text-3xl transition-colors', shown ? 'bg-cream-deep' : 'bg-ember-500')}>
+              <span aria-hidden="true">{shown ? c.icon : ''}</span>
+            </button>
+          );
+        })}
+      </div>
+      <button type="button" className="btn btn-ghost-light mt-3 w-full" onClick={restart}>{won ? 'Play again' : 'Start over'}</button>
+    </section>
+  );
+}
 
 function Progress({ step }) {
   return (
@@ -90,6 +147,7 @@ export default function OrdersPage() {
           <ul className="mt-4 space-y-4">
             {orders.list.map((o) => <OrderCard key={o.id} order={o} highlight={state?.justPlaced === o.id} />)}
           </ul>
+          {orders.list.some((o) => WAITING.includes(o.status)) && <WaitingGame />}
         </>
       )}
     </div>
