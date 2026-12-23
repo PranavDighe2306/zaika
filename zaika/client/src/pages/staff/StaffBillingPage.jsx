@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react';
-import { Ban, BadgeCheck, Banknote, FilePlus2, Loader2, Percent, Printer, Receipt, RefreshCw } from 'lucide-react';
+import { Ban, BadgeCheck, Banknote, QrCode, FilePlus2, Loader2, Percent, Printer, Receipt, RefreshCw } from 'lucide-react';
 import { useBilling } from '../../hooks/useBilling.js';
+import { supabase } from '../../lib/supabaseClient.js';
 import { useAuth } from '../../context/AuthContext.jsx';
 import { useToast } from '../../context/ToastContext.jsx';
 import { formatRupees, rupeesToPaise } from '../../lib/money.js';
-import { ago } from '../../lib/orderFlow.js';
+import { ago, friendlyDbError } from '../../lib/orderFlow.js';
 import { useNow } from '../../hooks/useNow.js';
 import { cn } from '../../lib/cn.js';
 import LiveBadge from '../../components/staff/LiveBadge.jsx';
@@ -102,6 +103,11 @@ export default function StaffBillingPage() {
   if (billing.error && billing.bills.length === 0 && billing.tables.length === 0) {
     return <div className="py-24 text-center text-coal-200"><p>{billing.error}</p><button className="btn btn-ghost-dark mt-4" onClick={billing.reload}>Try again</button></div>;
   }
+  const recordUpi = async (billId) => {
+    const { error } = await supabase.rpc('record_upi_payment', { p_bill_id: billId });
+    if (error) throw friendlyDbError(error);
+    await billing.reload();
+  };
   const subtotalOf = (orders) => orders.reduce((s, o) => s + o.subtotal, 0);
 
   return (
@@ -109,7 +115,7 @@ export default function StaffBillingPage() {
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="font-display text-3xl font-bold text-cream">Billing</h1>
-          <p className="text-sm text-coal-300">Card and UPI are confirmed automatically once the payment provider verifies them. Cash is recorded here.</p>
+          <p className="text-sm text-coal-300">Record cash, or UPI paid to the restaurant’s scanner, here. Online payments are confirmed automatically.</p>
         </div>
         <LiveBadge live={billing.live} />
       </div>
@@ -127,11 +133,12 @@ export default function StaffBillingPage() {
         {billing.open.map((b) => (
           <Card key={b.id}>
             <Head title={`Table ${b.table_number} · Bill #${b.bill_number}`} sub={`${formatRupees(b.total_amount)}${b.discount > 0 ? ` (after ₹${b.discount} discount)` : ''} · ${ago(b.created_at, now)}`} />
-            {b.onlinePending && <p className="mt-2 rounded-lg bg-status-ordering/10 px-3 py-1.5 text-xs text-status-ordering">Guest is paying online. Cash and edits are blocked until it finishes or expires (15 min).</p>}
+            {b.onlinePending && <p className="mt-2 rounded-lg bg-status-ordering/10 px-3 py-1.5 text-xs text-status-ordering">Guest is paying online. Cash, UPI and edits are blocked until it finishes or expires (15 min).</p>}
             {b.newOrders > 0 && !b.onlinePending && <p className="mt-2 rounded-lg bg-ember-500/10 px-3 py-1.5 text-xs text-ember-200">{b.newOrders} new order{b.newOrders > 1 ? 's' : ''} since this bill. Update it before taking payment.</p>}
             <div className="mt-3 flex flex-wrap gap-2">
               <button className="btn btn-ghost-dark !py-1.5 text-sm" onClick={() => setDialog({ type: 'receipt', bill: b })}><Receipt size={15} /> View / print</button>
               <button className="btn btn-primary !py-1.5 text-sm" disabled={b.onlinePending || b.newOrders > 0} onClick={() => setDialog({ type: 'cash', bill: b })}><Banknote size={15} /> Record cash</button>
+              <button className="btn btn-primary !py-1.5 text-sm" disabled={b.onlinePending || b.newOrders > 0} onClick={() => setDialog({ type: 'upi', bill: b })}><QrCode size={15} /> Record UPI</button>
               {b.newOrders > 0 && <button className="btn btn-ghost-dark !py-1.5 text-sm" disabled={b.onlinePending} onClick={() => attempt(() => billing.generate(b.table_id), 'Bill updated')}><RefreshCw size={15} /> Update bill</button>}
               {canDiscount && <button className="btn btn-ghost-dark !py-1.5 text-sm" disabled={b.onlinePending} onClick={() => setDialog({ type: 'discount', bill: b })}><Percent size={15} /> Discount</button>}
               {canDiscount && <button className="btn btn-ghost-dark !py-1.5 text-sm text-status-bill" disabled={b.onlinePending} onClick={() => setDialog({ type: 'void', bill: b })}><Ban size={15} /> Void</button>}
@@ -151,6 +158,11 @@ export default function StaffBillingPage() {
 
       {dialog?.type === 'receipt' && <ReceiptModal bill={dialog.bill} restaurant={restaurant} onClose={close} />}
       {dialog?.type === 'cash' && <CashModal bill={dialog.bill} onClose={close} onConfirm={() => attempt(() => billing.recordCash(dialog.bill.id), `Table ${dialog.bill.table_number}: paid in cash`)} />}
+      <ConfirmDialog
+        open={dialog?.type === 'upi'} title="UPI payment received?" confirmLabel="UPI received"
+        message={dialog?.type === 'upi' && `Check that ${formatRupees(dialog.bill.total_amount)} for Table ${dialog.bill.table_number} has arrived in the restaurant’s UPI app or bank. A screenshot on the guest’s phone is not proof. This closes the bill.`}
+        onCancel={close} onConfirm={() => attempt(() => recordUpi(dialog.bill.id), `Table ${dialog.bill.table_number}: paid by UPI`)}
+      />
       {dialog?.type === 'generate' && (
         <GenerateModal title={`Bill for Table ${dialog.table.number}`} subtotal={subtotalOf(dialog.orders)} canDiscount={canDiscount} confirmLabel="Generate bill"
           onConfirm={async (d) => { await billing.generate(dialog.table.id, d); toast.success(`Bill generated for Table ${dialog.table.number}`); close(); }} onClose={close} />
