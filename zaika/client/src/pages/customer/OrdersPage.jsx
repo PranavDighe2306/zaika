@@ -5,6 +5,7 @@ import { useTableSession } from '../../context/TableSessionContext.jsx';
 import { ORDER_STATUS, STEPS } from '../../config/orderStatus.js';
 import { formatPaise, rupeesToPaise } from '../../lib/money.js';
 import { cn } from '../../lib/cn.js';
+import { supabase } from '../../lib/supabaseClient.js';
 
 const TONE = {
   wait: 'bg-status-ordering/15 text-status-ordering',
@@ -48,7 +49,7 @@ function WaitingGame() {
   function restart() { setCards(deal()); setOpen([]); setFound([]); setTries(0); }
 
   return (
-    <section className="card-light mt-6 p-4" aria-labelledby="game-title">
+    <section className="card-light mt-3 p-4" aria-labelledby="game-title">
       <h2 id="game-title" className="font-display text-xl font-bold text-ink">Match the dishes</h2>
       <p className="text-sm text-ink-soft" aria-live="polite">
         {won ? `All pairs found in ${tries} tries.` : `Find the pairs while you wait. Tries: ${tries}`}
@@ -66,6 +67,84 @@ function WaitingGame() {
       </div>
       <button type="button" className="btn btn-ghost-light mt-3 w-full" onClick={restart}>{won ? 'Play again' : 'Start over'}</button>
     </section>
+  );
+}
+
+function Rating({ orderId }) {
+  const { token } = useParams();
+  const [stars, setStars] = useState(0);
+  const [note, setNote] = useState('How was the food?');
+
+  async function rate(n) {
+    const { error } = await supabase.rpc('rate_order', { p_token: token, p_order_id: orderId, p_rating: n });
+    if (error) { setNote('Could not save your rating. Please try again.'); return; }
+    setStars(n); setNote('Thank you for rating.');
+  }
+
+  return (
+    <div className="mt-3 border-t border-cream-line pt-3 text-center">
+      <p className="text-sm font-semibold text-ink" aria-live="polite">{note}</p>
+      <div className="mt-1 flex justify-center">
+        {[1, 2, 3, 4, 5].map((n) => (
+          <button key={n} type="button" onClick={() => rate(n)} aria-label={`${n} out of 5 stars`} aria-pressed={stars === n}
+            className={cn('px-2 text-3xl', n <= stars ? 'text-ember-500' : 'text-ink-faint')}>{n <= stars ? '★' : '☆'}</button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+const LINES = [[0, 1, 2], [3, 4, 5], [6, 7, 8], [0, 3, 6], [1, 4, 7], [2, 5, 8], [0, 4, 8], [2, 4, 6]];
+const winner = (b) => LINES.map(([x, y, z]) => (b[x] && b[x] === b[y] && b[x] === b[z] ? b[x] : null)).find(Boolean);
+
+/** The phone's move: win if it can, else block, else usually the centre or a random square. */
+function phoneMove(board) {
+  const free = board.map((v, i) => (v ? null : i)).filter((i) => i !== null);
+  const finishes = (mark) => free.find((i) => winner(board.map((v, j) => (j === i ? mark : v))) === mark);
+  return finishes('O') ?? finishes('X') ?? (free.includes(4) && Math.random() < 0.6 ? 4 : free[Math.floor(Math.random() * free.length)]);
+}
+
+function TicTacToe() {
+  const [board, setBoard] = useState(Array(9).fill(''));
+  const won = winner(board);
+  const over = won || board.every(Boolean);
+
+  function play(i) {
+    if (over || board[i]) return;
+    const next = board.map((v, j) => (j === i ? 'X' : v));
+    if (!winner(next) && next.some((v) => !v)) next[phoneMove(next)] = 'O';
+    setBoard(next);
+  }
+
+  return (
+    <section className="card-light mt-3 p-4" aria-labelledby="ttt-title">
+      <h2 id="ttt-title" className="font-display text-xl font-bold text-ink">Three in a row</h2>
+      <p className="text-sm text-ink-soft" aria-live="polite">
+        {won === 'X' ? 'You won.' : won === 'O' ? 'The phone won.' : over ? 'It’s a draw.' : 'You are X. Your turn.'}
+      </p>
+      <div className="mx-auto mt-3 grid max-w-64 grid-cols-3 gap-2">
+        {board.map((v, i) => (
+          <button key={i} type="button" onClick={() => play(i)} aria-label={`Square ${i + 1}${v ? `, ${v}` : ''}`}
+            className={cn('aspect-square rounded-xl bg-cream-deep text-3xl font-bold', v === 'X' ? 'text-ember-600' : 'text-ink')}>{v}</button>
+        ))}
+      </div>
+      <button type="button" className="btn btn-ghost-light mt-3 w-full" onClick={() => setBoard(Array(9).fill(''))}>{over ? 'Play again' : 'Start over'}</button>
+    </section>
+  );
+}
+
+function Games() {
+  const [game, setGame] = useState('match');
+  return (
+    <div className="mt-6">
+      <div className="flex gap-2">
+        {[['match', 'Match the dishes'], ['ttt', 'Three in a row']].map(([id, label]) => (
+          <button key={id} type="button" aria-pressed={game === id} onClick={() => setGame(id)}
+            className={cn('flex-1 rounded-full border px-3 py-2 text-sm font-semibold', game === id ? 'border-ember-500 bg-ember-500 text-white' : 'border-cream-line bg-cream-card text-ink-soft')}>{label}</button>
+        ))}
+      </div>
+      {game === 'match' ? <WaitingGame /> : <TicTacToe />}
+    </div>
   );
 }
 
@@ -109,6 +188,7 @@ function OrderCard({ order, highlight }) {
       <div className="mt-1 flex justify-between border-t border-cream-line pt-2 text-sm font-bold text-ink">
         <span>Total (incl. tax)</span><span className="tabular-nums">{formatPaise(rupeesToPaise(order.total_amount))}</span>
       </div>
+      {['served', 'completed'].includes(order.status) && <Rating orderId={order.id} />}
     </li>
   );
 }
@@ -147,7 +227,7 @@ export default function OrdersPage() {
           <ul className="mt-4 space-y-4">
             {orders.list.map((o) => <OrderCard key={o.id} order={o} highlight={state?.justPlaced === o.id} />)}
           </ul>
-          {orders.list.some((o) => WAITING.includes(o.status)) && <WaitingGame />}
+          {orders.list.some((o) => WAITING.includes(o.status)) && <Games />}
         </>
       )}
     </div>

@@ -1,15 +1,23 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Loader2, Search, SearchX, UtensilsCrossed, X } from 'lucide-react';
+import { useParams } from 'react-router-dom';
 import { useTableSession } from '../../context/TableSessionContext.jsx';
 import { useMenu } from '../../hooks/useMenu.js';
 import DishCard from '../../components/customer/DishCard.jsx';
 import CartBar from '../../components/customer/CartBar.jsx';
+import { supabase } from '../../lib/supabaseClient.js';
 import { cn } from '../../lib/cn.js';
 
 export default function MenuPage() {
   const [query, setQuery] = useState('');
   const [categoryId, setCategoryId] = useState('all');
   const { restaurant } = useTableSession();
+  const { token } = useParams();
+  const [popularIds, setPopularIds] = useState([]);
+  useEffect(() => {
+    // A nice extra: if it fails, the menu simply shows without it.
+    supabase.rpc('popular_dishes', { p_token: token }).then(({ data }) => Array.isArray(data) && setPopularIds(data), () => {});
+  }, [token]);
   const { categories, items: menuItems, loading, error, reload } = useMenu(restaurant.id);
 
   const sections = useMemo(() => {
@@ -25,6 +33,8 @@ export default function MenuPage() {
       }))
       .filter((s) => s.items.length > 0);
   }, [query, categoryId, categories, menuItems]);
+
+  const popular = popularIds.map((id) => menuItems.find((i) => i.id === id && i.is_available)).filter(Boolean);
 
   const chips = [{ id: 'all', name: 'All' }, ...categories];
 
@@ -89,12 +99,20 @@ export default function MenuPage() {
           <button className="btn btn-ghost-light mt-4" onClick={() => { setQuery(''); setCategoryId('all'); }}>Show full menu</button>
         </div>
       ) : (
-        sections.map((s) => (
-          <section key={s.id} className="mt-6" aria-labelledby={`cat-${s.id}`}>
-            <h2 id={`cat-${s.id}`} className="mb-3 font-display text-2xl font-bold text-ink">{s.name}</h2>
-            <div className="space-y-3">{s.items.map((i) => <DishCard key={i.id} item={i} />)}</div>
-          </section>
-        ))
+        <>
+          {popular.length > 0 && categoryId === 'all' && !query.trim() && (
+            <section className="mt-4 rounded-2xl bg-cream-deep p-3" aria-labelledby="popular-title">
+              <h2 id="popular-title" className="mb-3 font-display text-2xl font-bold text-ink">Popular here</h2>
+              <div className="space-y-3">{popular.map((i) => <DishCard key={i.id} item={i} />)}</div>
+            </section>
+          )}
+          {sections.map((s) => (
+            <section key={s.id} className="mt-6" aria-labelledby={`cat-${s.id}`}>
+              <h2 id={`cat-${s.id}`} className="mb-3 font-display text-2xl font-bold text-ink">{s.name}</h2>
+              <div className="space-y-3">{s.items.map((i) => <DishCard key={i.id} item={i} />)}</div>
+            </section>
+          ))}
+        </>
       )}
 
       <CartBar />
