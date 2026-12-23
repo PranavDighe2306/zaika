@@ -6,6 +6,7 @@ import { ORDER_STATUS, STEPS } from '../../config/orderStatus.js';
 import { formatPaise, rupeesToPaise } from '../../lib/money.js';
 import { cn } from '../../lib/cn.js';
 import { supabase } from '../../lib/supabaseClient.js';
+import WaiterDash from './WaiterDash.jsx';
 
 const TONE = {
   wait: 'bg-status-ordering/15 text-status-ordering',
@@ -138,12 +139,14 @@ function Games() {
   return (
     <div className="mt-6">
       <div className="flex gap-2">
-        {[['match', 'Match the dishes'], ['ttt', 'Three in a row']].map(([id, label]) => (
+        {[['match', 'Match the dishes'], ['ttt', 'Three in a row'], ['dash', 'Waiter Dash']].map(([id, label]) => (
           <button key={id} type="button" aria-pressed={game === id} onClick={() => setGame(id)}
             className={cn('flex-1 rounded-full border px-3 py-2 text-sm font-semibold', game === id ? 'border-ember-500 bg-ember-500 text-white' : 'border-cream-line bg-cream-card text-ink-soft')}>{label}</button>
         ))}
       </div>
-      {game === 'match' ? <WaitingGame /> : <TicTacToe />}
+      {game === 'match' && <WaitingGame />}
+      {game === 'ttt' && <TicTacToe />}
+      {game === 'dash' && <WaiterDash />}
     </div>
   );
 }
