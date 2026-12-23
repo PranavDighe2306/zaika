@@ -5,7 +5,32 @@ import { useTableSession } from '../../context/TableSessionContext.jsx';
 import { useToast } from '../../context/ToastContext.jsx';
 import { BillReceipt, PrintCopy } from '../../components/billing/BillReceipt.jsx';
 import { abandonPayment, loadCheckout, onlinePaymentsAvailable, openCheckout, startPayment, verifyPayment } from '../../lib/billing.js';
+import { supabase } from '../../lib/supabaseClient.js';
 import { cn } from '../../lib/cn.js';
+
+function VisitRating({ token, billId }) {
+  const [stars, setStars] = useState(0);
+  const [note, setNote] = useState('How was your meal?');
+
+  async function rate(n) {
+    const { error } = await supabase.rpc('rate_bill', { p_token: token, p_bill_id: billId, p_rating: n });
+    if (error) { setNote('Could not save your rating. Please try again.'); return; }
+    setStars(n);
+    setNote('Thank you for rating.');
+  }
+
+  return (
+    <div className="card-light mt-3 p-4 text-center">
+      <p className="font-semibold text-ink" aria-live="polite">{note}</p>
+      <div className="mt-1 flex justify-center">
+        {[1, 2, 3, 4, 5].map((n) => (
+          <button key={n} type="button" onClick={() => rate(n)} aria-label={`${n} out of 5 stars`} aria-pressed={stars === n}
+            className={cn('px-2 text-4xl', n <= stars ? 'text-ember-500' : 'text-ink-faint')}>{n <= stars ? '★' : '☆'}</button>
+        ))}
+      </div>
+    </div>
+  );
+}
 
 export default function BillPage() {
   const { token } = useParams();
@@ -89,6 +114,7 @@ export default function BillPage() {
           <BadgeCheck size={20} /> <p className="text-sm font-semibold">Payment received. Thank you for dining with us!</p>
         </div>
       )}
+      {paid && <VisitRating token={token} billId={b.bill.id} />}
       <div className="mt-4 overflow-hidden rounded-2xl border border-cream-line shadow-paper">
         <BillReceipt restaurant={restInfo} tableNumber={b.table_number} bill={b.bill} lines={b.lines} />
       </div>

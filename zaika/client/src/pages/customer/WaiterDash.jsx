@@ -57,6 +57,11 @@ export default function WaiterDash() {
         c.fillStyle = '#5a3a1a';
         c.fillText(`Skateboard ${Math.ceil(ride)}s`, W / 2, H - 14);
       }
+      c.fillStyle = '#c2410c';
+      c.fillRect(8, 8, 116, 40);
+      c.fillStyle = '#ffffff';
+      c.font = 'bold 22px sans-serif';
+      c.fillText(`Score ${points}`, 66, 29);
     }
 
     function tick(now) {
@@ -81,6 +86,14 @@ export default function WaiterDash() {
         if (!t.done && t.lane === lane.current && Math.abs(t.y - PLAYER_Y) < 30) {
           if (t.kind === 'danger' && ride <= 0) {
             draw();
+            c.fillStyle = 'rgba(30, 20, 10, 0.78)';
+            c.fillRect(0, 0, W, H);
+            c.fillStyle = '#ffffff';
+            c.font = 'bold 40px sans-serif';
+            c.fillText('GAME OVER', W / 2, H / 2 - 30);
+            c.font = 'bold 26px sans-serif';
+            c.fillStyle = '#ffd166';
+            c.fillText(`Score: ${points}`, W / 2, H / 2 + 20);
             setBest((b) => Math.max(b, points));
             setOver(true);
             setRunning(false);
@@ -121,7 +134,7 @@ export default function WaiterDash() {
     <section className="card-light mt-3 p-4" aria-labelledby="dash-title">
       <h2 id="dash-title" className="font-display text-xl font-bold text-ink">Waiter Dash</h2>
       <p className="text-sm text-ink-soft" aria-live="polite">
-        {over ? `Crash! You caught ${score}. Best: ${best}.` : `Dodge chairs and monsters. Score: ${score}`}
+        {over ? `Game over! Score: ${score}. Best: ${best}.` : `Dodge chairs and monsters. Score: ${score}`}
       </p>
       <p className="text-xs text-ink-soft">⭐ is 5 points. 🛹 lets you smash through for 6 seconds.</p>
       <canvas ref={canvas} width={W} height={H} className="mx-auto mt-3 w-full max-w-xs touch-none rounded-xl" aria-label="Waiter Dash game area"
