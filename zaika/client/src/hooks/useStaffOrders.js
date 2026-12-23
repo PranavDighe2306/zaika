@@ -3,11 +3,13 @@ import { supabase } from '../lib/supabaseClient.js';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useToast } from '../context/ToastContext.jsx';
 import { friendlyDbError } from '../lib/orderFlow.js';
-import { playChime } from './chime.js';
+import { announce } from './chime.js';
 import { useLiveTable } from './useLiveTable.js';
 
 const SELECT = 'id, order_number, table_id, table_number, status, subtotal, cgst, sgst, total_amount, notes, created_at, ' +
   'order_items(id, item_name, quantity, unit_price, line_total, station, kitchen_status)';
+
+const orderText = (o) => `Order from Table ${o.table_number} (#${o.order_number})`;
 
 /** Orders from the last 24 h for the signed-in restaurant, live. New arrivals raise a toast. */
 export function useStaffOrders() {
@@ -31,8 +33,8 @@ export function useStaffOrders() {
     }));
     if (seen.current) {
       const fresh = orders.filter((o) => !seen.current.has(o.id) && o.status === 'pending');
-      if (fresh.length) playChime();
-      fresh.forEach((o) => toast.success(`Order from Table ${o.table_number} (#${o.order_number})`));
+      announce(fresh.map(orderText));
+      fresh.forEach((o) => toast.success(orderText(o)));
     }
     seen.current = new Set(orders.map((o) => o.id));
     setState({ loading: false, error: null, orders });

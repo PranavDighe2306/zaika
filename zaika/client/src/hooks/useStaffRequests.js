@@ -3,7 +3,7 @@ import { supabase } from '../lib/supabaseClient.js';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useToast } from '../context/ToastContext.jsx';
 import { friendlyDbError } from '../lib/orderFlow.js';
-import { playChime } from './chime.js';
+import { announce } from './chime.js';
 import { useLiveTable } from './useLiveTable.js';
 
 export const REQUEST_LABEL = { waiter: 'Waiter call', water: 'Water', napkins: 'Napkins', bill: 'Bill request' };
@@ -30,7 +30,7 @@ export function useStaffRequests() {
     }
     if (seen.current) {
       const fresh = data.filter((r) => !seen.current.has(r.id));
-      if (fresh.length) playChime();
+      announce(fresh.map(alertText));
       fresh.forEach((r) => toast.success(alertText(r)));
     }
     seen.current = new Set(data.map((r) => r.id));

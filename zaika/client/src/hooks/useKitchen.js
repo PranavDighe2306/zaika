@@ -4,7 +4,7 @@ import { useAuth } from '../context/AuthContext.jsx';
 import { useToast } from '../context/ToastContext.jsx';
 import { friendlyDbError } from '../lib/orderFlow.js';
 import { buildTickets } from '../lib/kitchen.js';
-import { playChime } from './chime.js';
+import { announce } from './chime.js';
 import { useLiveTable } from './useLiveTable.js';
 
 const SELECT = 'id, order_number, table_number, status, notes, created_at, ' +
@@ -35,7 +35,7 @@ export function useKitchen() {
       .filter((o) => o.items.length > 0);
     if (seen.current) {
       const fresh = orders.filter((o) => !seen.current.has(o.id));
-      if (fresh.length) playChime();
+      announce(fresh.map((o) => `New ticket: Table ${o.table_number}`));
       fresh.forEach((o) => toast.success(`New ticket: Table ${o.table_number}`));
     }
     seen.current = new Set(orders.map((o) => o.id));
