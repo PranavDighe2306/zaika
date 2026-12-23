@@ -3,6 +3,7 @@ import { supabase } from '../lib/supabaseClient.js';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useToast } from '../context/ToastContext.jsx';
 import { friendlyDbError } from '../lib/orderFlow.js';
+import { playChime } from './chime.js';
 import { useLiveTable } from './useLiveTable.js';
 
 const SELECT = 'id, order_number, table_id, table_number, status, subtotal, cgst, sgst, total_amount, notes, created_at, ' +
@@ -29,8 +30,9 @@ export function useStaffOrders() {
       items: (o.order_items ?? []).slice().sort((a, b) => a.item_name.localeCompare(b.item_name)),
     }));
     if (seen.current) {
-      orders.filter((o) => !seen.current.has(o.id) && o.status === 'pending')
-        .forEach((o) => toast.success(`New order #${o.order_number} from Table ${o.table_number}`));
+      const fresh = orders.filter((o) => !seen.current.has(o.id) && o.status === 'pending');
+      if (fresh.length) playChime();
+      fresh.forEach((o) => toast.success(`New order #${o.order_number} from Table ${o.table_number}`));
     }
     seen.current = new Set(orders.map((o) => o.id));
     setState({ loading: false, error: null, orders });
