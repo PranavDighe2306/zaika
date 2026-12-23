@@ -8,6 +8,10 @@ import { useLiveTable } from './useLiveTable.js';
 
 export const REQUEST_LABEL = { waiter: 'Waiter call', water: 'Water', napkins: 'Napkins', bill: 'Bill request' };
 
+const alertText = (r) => (r.type === 'waiter'
+  ? `Table ${r.table_number} is calling`
+  : `Waiter for Table ${r.table_number}: ${REQUEST_LABEL[r.type].toLowerCase()}`);
+
 /** Open and acknowledged guest requests, live. New ones raise a toast. */
 export function useStaffRequests() {
   const { membership } = useAuth();
@@ -27,7 +31,7 @@ export function useStaffRequests() {
     if (seen.current) {
       const fresh = data.filter((r) => !seen.current.has(r.id));
       if (fresh.length) playChime();
-      fresh.forEach((r) => toast.success(`Table ${r.table_number}: ${REQUEST_LABEL[r.type].toLowerCase()}`));
+      fresh.forEach((r) => toast.success(alertText(r)));
     }
     seen.current = new Set(data.map((r) => r.id));
     setState({ loading: false, error: null, requests: data });

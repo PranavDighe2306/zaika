@@ -32,7 +32,7 @@ export function useStaffOrders() {
     if (seen.current) {
       const fresh = orders.filter((o) => !seen.current.has(o.id) && o.status === 'pending');
       if (fresh.length) playChime();
-      fresh.forEach((o) => toast.success(`New order #${o.order_number} from Table ${o.table_number}`));
+      fresh.forEach((o) => toast.success(`Order from Table ${o.table_number} (#${o.order_number})`));
     }
     seen.current = new Set(orders.map((o) => o.id));
     setState({ loading: false, error: null, orders });
