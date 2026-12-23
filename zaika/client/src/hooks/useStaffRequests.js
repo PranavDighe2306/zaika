@@ -3,6 +3,7 @@ import { supabase } from '../lib/supabaseClient.js';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useToast } from '../context/ToastContext.jsx';
 import { friendlyDbError } from '../lib/orderFlow.js';
+import { playChime } from './chime.js';
 import { useLiveTable } from './useLiveTable.js';
 
 export const REQUEST_LABEL = { waiter: 'Waiter call', water: 'Water', napkins: 'Napkins', bill: 'Bill request' };
@@ -24,8 +25,9 @@ export function useStaffRequests() {
       return;
     }
     if (seen.current) {
-      data.filter((r) => !seen.current.has(r.id))
-        .forEach((r) => toast.success(`Table ${r.table_number}: ${REQUEST_LABEL[r.type].toLowerCase()}`));
+      const fresh = data.filter((r) => !seen.current.has(r.id));
+      if (fresh.length) playChime();
+      fresh.forEach((r) => toast.success(`Table ${r.table_number}: ${REQUEST_LABEL[r.type].toLowerCase()}`));
     }
     seen.current = new Set(data.map((r) => r.id));
     setState({ loading: false, error: null, requests: data });

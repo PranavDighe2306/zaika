@@ -4,6 +4,7 @@ import { useAuth } from '../context/AuthContext.jsx';
 import { useToast } from '../context/ToastContext.jsx';
 import { friendlyDbError } from '../lib/orderFlow.js';
 import { buildTickets } from '../lib/kitchen.js';
+import { playChime } from './chime.js';
 import { useLiveTable } from './useLiveTable.js';
 
 const SELECT = 'id, order_number, table_number, status, notes, created_at, ' +
@@ -33,7 +34,9 @@ export function useKitchen() {
       .map((o) => ({ ...o, items: (o.order_items ?? []).sort((a, b) => a.item_name.localeCompare(b.item_name)) }))
       .filter((o) => o.items.length > 0);
     if (seen.current) {
-      orders.filter((o) => !seen.current.has(o.id)).forEach((o) => toast.success(`New ticket: Table ${o.table_number}`));
+      const fresh = orders.filter((o) => !seen.current.has(o.id));
+      if (fresh.length) playChime();
+      fresh.forEach((o) => toast.success(`New ticket: Table ${o.table_number}`));
     }
     seen.current = new Set(orders.map((o) => o.id));
     setState({ loading: false, error: null, orders });
