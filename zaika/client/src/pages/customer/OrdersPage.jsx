@@ -151,6 +151,41 @@ function Games() {
   );
 }
 
+const SCENES = {
+  pending: { icon: '📝', extra: '✏️', move: 'wiggle', text: 'Your waiter is noting your order' },
+  accepted: { icon: '👨‍🍳', extra: '🥕', move: 'bob', text: 'The chef has your order' },
+  preparing: { icon: '🍳', extra: '🔥', move: 'shake', text: 'Sizzling in the pan' },
+  ready: { icon: '🛎️', extra: '✨', move: 'ring', text: 'Ready! On its way to you' },
+  served: { icon: '🍽️', extra: '😋', move: 'bob', text: 'Served. Enjoy your meal!' },
+};
+
+const SCENE_CSS = `
+@keyframes zk-wiggle { 50% { transform: rotate(-9deg); } }
+@keyframes zk-bob { 50% { transform: translateY(-10px); } }
+@keyframes zk-shake { 25% { transform: translateX(-6px) rotate(-8deg); } 75% { transform: translateX(6px) rotate(8deg); } }
+@keyframes zk-ring { 20%, 60% { transform: rotate(16deg); } 40%, 80% { transform: rotate(-16deg); } }
+@keyframes zk-rise { from { transform: translateY(8px); opacity: 0; } 40% { opacity: 1; } to { transform: translateY(-18px); opacity: 0; } }
+.zk-main { display: inline-block; animation: 1.2s ease-in-out infinite; }
+.zk-extra { display: inline-block; animation: zk-rise 1.6s ease-out infinite; }
+@media (prefers-reduced-motion: reduce) { .zk-main, .zk-extra { animation: none !important; } }
+`;
+
+/** A small animated picture of what is happening to the order right now. */
+function CookingScene({ status }) {
+  const scene = SCENES[status] ?? (status === 'completed' ? SCENES.served : null);
+  if (!scene) return null;
+  return (
+    <div className="mt-3 rounded-xl bg-cream-deep py-3 text-center">
+      <style>{SCENE_CSS}</style>
+      <div aria-hidden="true">
+        <span className="zk-main text-5xl" style={{ animationName: `zk-${scene.move}` }}>{scene.icon}</span>
+        <span className="zk-extra text-2xl">{scene.extra}</span>
+      </div>
+      <p className="mt-1 text-sm font-semibold text-ink" aria-live="polite">{scene.text}</p>
+    </div>
+  );
+}
+
 function Progress({ step }) {
   return (
     <ol className="mt-3 grid grid-cols-4 gap-1.5" aria-label="Order progress">
@@ -176,6 +211,8 @@ function OrderCard({ order, highlight }) {
         </div>
         <span className={cn('rounded-full px-3 py-1 text-xs font-bold', TONE[meta.tone])} aria-live="polite">{meta.label}</span>
       </div>
+
+      <CookingScene status={order.status} />
 
       {meta.step >= 0 && <Progress step={meta.step} />}
       <p className="mt-2 text-sm text-ink-soft">{meta.hint}</p>
