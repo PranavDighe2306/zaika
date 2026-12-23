@@ -1,9 +1,11 @@
+import { useEffect, useState } from 'react';
 import { Banknote, CalendarDays, CheckCircle2, Clock, Receipt, ShoppingBag, Armchair } from 'lucide-react';
 import { Area, AreaChart, Bar, BarChart, CartesianGrid, Cell, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { useAnalytics, RANGES } from '../../hooks/useAnalytics.js';
 import LiveBadge from '../../components/staff/LiveBadge.jsx';
 import { formatRupees } from '../../lib/money.js';
 import { cn } from '../../lib/cn.js';
+import { supabase } from '../../lib/supabaseClient.js';
 
 const COLORS = ['#CC5500', '#E8A33D', '#5FA777', '#7C8FB0', '#D9534F', '#9A9086'];
 const AXIS = { fill: '#9A9086', fontSize: 11 };
@@ -34,6 +36,28 @@ const tip = {
   contentStyle: { background: '#100E0C', border: '1px solid #3A332D', borderRadius: 12, color: '#FBF6EC', fontSize: 12 },
   cursor: { fill: 'rgba(255,255,255,.04)' },
 };
+
+function Ratings() {
+  const [rows, setRows] = useState(null);
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    const since = new Date(Date.now() - 30 * 864e5).toISOString();
+    supabase.from('order_ratings').select('rating').gte('created_at', since)
+      .then(({ data, error }) => (error ? setFailed(true) : setRows(data)));
+  }, []);
+  const total = rows?.length ?? 0;
+  const average = total ? (rows.reduce((sum, r) => sum + r.rating, 0) / total).toFixed(1) : null;
+
+  return (
+    <Panel title="Customer ratings" note="Last 30 days, one per rated order"
+      empty={failed ? 'Could not load ratings.' : !rows ? 'Loading ratings…' : !total && 'No ratings yet.'}>
+      <p className="font-display text-3xl text-cream">★ {average} <span className="text-base text-coal-300">from {total} ratings</span></p>
+      <ul className="mt-2 text-sm text-coal-200">
+        {[5, 4, 3, 2, 1].map((n) => <li key={n}>{n} ★ : {rows?.filter((r) => r.rating === n).length}</li>)}
+      </ul>
+    </Panel>
+  );
+}
 
 export default function AnalyticsPage() {
   const { loading, error, data, range, setRange, live, reload } = useAnalytics();
@@ -67,6 +91,8 @@ export default function AnalyticsPage() {
       )}
 
       {loading && !data && <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">{Array.from({ length: 8 }, (_, i) => <div key={i} className="h-24 animate-pulse rounded-2xl bg-coal-800" />)}</div>}
+
+      <Ratings />
 
       {data && (
         <div className={cn('space-y-5 transition-opacity', loading && 'opacity-60')}>
