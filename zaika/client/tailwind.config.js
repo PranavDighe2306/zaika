@@ -8,18 +8,20 @@ export default {
         sans: ['"Instrument Sans"', 'system-ui', 'sans-serif'],
       },
       colors: {
-        // Burnt orange accent
+        // Warm tomato-to-saffron accent
         ember: {
-          50: '#FFF3EA', 100: '#FFE2CC', 200: '#FFC299', 300: '#F59A5C',
-          400: '#E67424', 500: '#CC5500', 600: '#A84500', 700: '#833600', 800: '#5E2700',
+          50: '#FFF1EA', 100: '#FFDCCB', 200: '#FFB894', 300: '#FA8C5A',
+          400: '#E8602C', 500: '#C8421B', 600: '#A93214', 700: '#86250F', 800: '#5F1A0B',
         },
-        // Customer surface (warm white / cream)
-        cream: { DEFAULT: '#FBF6EC', deep: '#F1E8D6', card: '#FFFDF8', line: '#E8DCC4' },
-        ink: { DEFAULT: '#1F1812', soft: '#5C5046', faint: '#8F8374' },
-        // Dashboard surface (black / charcoal)
+        // High-contrast accent, kept for the main ordering buttons
+        leaf: { DEFAULT: '#17694A', hover: '#1E7F5A', press: '#10503A' },
+        // Customer surface (soft cream, so food photos stand out)
+        cream: { DEFAULT: '#FFF8EE', deep: '#F8E8D2', card: '#FFFEFB', line: '#EDD9BB' },
+        ink: { DEFAULT: '#2B1A12', soft: '#664F40', faint: '#927C6B' },
+        // Dashboard surface (earthy cocoa)
         coal: {
-          950: '#090807', 900: '#100E0C', 800: '#171412', 700: '#1F1B18',
-          600: '#2A2521', 500: '#3A332D', 400: '#6B6259', 300: '#9A9086', 200: '#C9BFB2',
+          950: '#120B08', 900: '#1A100C', 800: '#221611', 700: '#2B1D16',
+          600: '#3A2920', 500: '#4C382C', 400: '#7D6757', 300: '#B09A88', 200: '#DCCBB9',
         },
         // Table / order status colours
         status: {

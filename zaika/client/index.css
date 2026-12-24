@@ -1,0 +1,55 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html { -webkit-tap-highlight-color: transparent; }
+  body { @apply font-sans antialiased; }
+  /* Customer pages are light, management pages are dark. Shells set the theme class. */
+  .theme-customer { @apply bg-cream text-ink; background-image: radial-gradient(90rem 28rem at 50% -8rem, rgba(232,96,44,.20), transparent 70%); }
+  .theme-dash { @apply bg-coal-900 text-coal-200; }
+  :focus-visible { outline: 2px solid #E67424; outline-offset: 2px; }
+}
+
+@layer components {
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold
+           transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-50;
+  }
+  .btn-primary { @apply bg-leaf text-white hover:bg-leaf-hover active:bg-leaf-press; }
+  .btn-primary-glow { @apply btn-primary shadow-glow; }
+  .btn-ghost-light { @apply border border-cream-line bg-cream-card text-ink hover:bg-cream-deep; }
+  .btn-danger { @apply bg-status-bill text-white hover:opacity-90; }
+  .btn-ghost-dark { @apply border border-coal-500 bg-coal-700 text-coal-200 hover:bg-coal-600; }
+
+  .card-light { @apply rounded-2xl border border-cream-line bg-cream-card shadow-paper; }
+  .card-dark  { @apply rounded-2xl border border-coal-600 bg-coal-700/80; }
+
+  .input-light {
+    @apply w-full rounded-xl border border-cream-line bg-cream-card px-3.5 py-2.5 text-sm text-ink
+           placeholder:text-ink-faint focus:border-ember-400 focus:outline-none;
+  }
+  .input-dark {
+    @apply w-full rounded-xl border border-coal-500 bg-coal-800 px-3.5 py-2.5 text-sm text-coal-200
+           placeholder:text-coal-400 focus:border-ember-400 focus:outline-none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
+}
+
+@media print {
+  body * { visibility: hidden; }
+  .print-area, .print-area * { visibility: visible; }
+  .print-area { position: absolute !important; inset: 0 auto auto 0 !important; width: 100%; height: auto !important; overflow: visible !important; }
+  .no-print { display: none !important; }
+}
+
+/* Receipts: on screen the print copy is hidden; when printing, only it is shown. */
+.print-only { display: none; }
+@media print {
+  body > *:not(.print-only) { display: none !important; }
+  .print-only { display: block !important; position: static; width: 80mm; margin: 0 auto; color: #000; background: #fff; }
+  @page { margin: 8mm; }
+}
