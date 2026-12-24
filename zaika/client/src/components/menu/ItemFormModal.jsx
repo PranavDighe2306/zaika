@@ -11,6 +11,7 @@ function Form({ item, categories, restaurantId, defaultCategory, onSave, onClose
     name: item?.name ?? '', description: item?.description ?? '', price: item?.price ?? '',
     category_id: item?.category_id ?? defaultCategory ?? categories[0]?.id ?? '',
     is_veg: item?.is_veg ?? true, is_available: item?.is_available ?? true,
+    name_mr: item?.name_mr ?? '', is_special: item?.is_special ?? false,
     station: item?.station ?? 'curry', image_url: item?.image_url ?? null,
   });
   const [file, setFile] = useState(null);            // newly chosen, not yet uploaded
@@ -88,6 +89,10 @@ function Form({ item, categories, restaurantId, defaultCategory, onSave, onClose
         {err('name')}
       </div>
       <div>
+        <label htmlFor="m-name-mr" className={label}>Marathi name <span className="font-normal text-coal-300">(optional)</span></label>
+        <input id="m-name-mr" lang="mr" className="input-dark" value={v.name_mr} onChange={set('name_mr')} maxLength={100} />
+      </div>
+      <div>
         <label htmlFor="m-desc" className={label}>Description</label>
         <textarea id="m-desc" rows={3} className="input-dark resize-none" value={v.description} onChange={set('description')} maxLength={500} />
         {err('description')}
@@ -115,6 +120,7 @@ function Form({ item, categories, restaurantId, defaultCategory, onSave, onClose
       <div className="flex gap-6 text-sm text-coal-200">
         <label className="flex items-center gap-2"><input type="checkbox" checked={v.is_veg} onChange={set('is_veg')} /> Vegetarian</label>
         <label className="flex items-center gap-2"><input type="checkbox" checked={v.is_available} onChange={set('is_available')} /> Available</label>
+        <label className="flex items-center gap-2"><input type="checkbox" checked={v.is_special} onChange={set('is_special')} /> Today’s special</label>
       </div>
 
       {errors.form && <p role="alert" className="text-sm text-status-bill">{errors.form}</p>}

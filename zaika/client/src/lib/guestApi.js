@@ -30,7 +30,7 @@ export async function fetchMenu(restaurantId) {
   const [cats, items] = await Promise.all([
     db().from('menu_categories').select('id, name, sort_order').eq('restaurant_id', restaurantId).order('sort_order'),
     db().from('menu_items')
-      .select('id, category_id, name, description, price, image_url, is_veg, is_available, sort_order')
+      .select('id, category_id, name, description, price, image_url, is_veg, is_available, sort_order, name_mr, is_special')
       .eq('restaurant_id', restaurantId).order('sort_order'),
   ]);
   if (cats.error || items.error) throw new Error('Could not load the menu. Please try again.');

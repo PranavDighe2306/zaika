@@ -11,7 +11,7 @@ function friendly(error) {
   return new Error('Could not save your change. Check your connection and try again.');
 }
 
-const ITEM_COLUMNS = 'id, category_id, name, description, price, image_url, is_veg, is_available, station, sort_order';
+const ITEM_COLUMNS = 'id, category_id, name, description, price, image_url, is_veg, is_available, station, sort_order, name_mr, is_special';
 
 /** Full menu (including unavailable dishes) for the signed-in restaurant. Writes are enforced by RLS. */
 export function useMenuAdmin() {
@@ -62,6 +62,7 @@ export function useMenuAdmin() {
       category_id: values.category_id, name: values.name.trim(),
       description: values.description.trim() || null, price: Number(values.price),
       image_url: values.image_url ?? null, is_veg: values.is_veg, is_available: values.is_available, station: values.station,
+      name_mr: values.name_mr.trim() || null, is_special: values.is_special,
     };
     const q = id
       ? supabase.from('menu_items').update(row).eq('id', id)

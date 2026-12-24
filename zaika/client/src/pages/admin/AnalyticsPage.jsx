@@ -59,6 +59,24 @@ function Ratings() {
   );
 }
 
+function TodayMoney() {
+  const [rows, setRows] = useState(null);
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    const midnight = new Date(); midnight.setHours(0, 0, 0, 0);
+    supabase.from('payments').select('method, amount').eq('status', 'succeeded').gte('verified_at', midnight.toISOString())
+      .then(({ data, error }) => (error ? setFailed(true) : setRows(data)));
+  }, []);
+  const sum = (test) => formatRupees((rows ?? []).filter(test).reduce((t, r) => t + Number(r.amount), 0));
+
+  return (
+    <Panel title="Today’s money" note="Paid since midnight" empty={failed ? 'Could not load payments.' : !rows && 'Loading…'}>
+      <p className="font-display text-3xl text-cream">{sum(() => true)} <span className="text-base text-coal-300">from {rows?.length} bills</span></p>
+      <p className="mt-2 text-sm text-coal-200">Cash {sum((r) => r.method === 'cash')} · UPI {sum((r) => r.method === 'upi')} · Other {sum((r) => !['cash', 'upi'].includes(r.method))}</p>
+    </Panel>
+  );
+}
+
 export default function AnalyticsPage() {
   const { loading, error, data, range, setRange, live, reload } = useAnalytics();
   const rangeLabel = RANGES.find((r) => r.id === range).label.toLowerCase();
@@ -92,6 +110,7 @@ export default function AnalyticsPage() {
 
       {loading && !data && <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">{Array.from({ length: 8 }, (_, i) => <div key={i} className="h-24 animate-pulse rounded-2xl bg-coal-800" />)}</div>}
 
+      <TodayMoney />
       <Ratings />
 
       {data && (

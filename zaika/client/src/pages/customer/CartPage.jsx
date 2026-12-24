@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react';
+import { cn } from '../../lib/cn.js';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { Loader2, ShoppingBag, Trash2 } from 'lucide-react';
 import { useCart } from '../../context/CartContext.jsx';
@@ -99,6 +100,16 @@ export default function CartPage() {
       </section>
 
       <label className="mt-5 block text-sm font-semibold text-ink" htmlFor="order-notes">Notes for the kitchen <span className="font-normal text-ink-faint">(optional)</span></label>
+      <div className="mt-2 flex flex-wrap gap-2">
+        {[['Less spicy', 'कमी तिखट'], ['Extra spicy', 'जास्त तिखट'], ['No onion', 'कांदा नको'], ['No garlic', 'लसूण नको'], ['Jain', 'जैन']].map(([en, mr]) => {
+          const parts = notes.split(', ').filter(Boolean);
+          const on = parts.includes(en);
+          return (
+            <button key={en} type="button" aria-pressed={on} onClick={() => setNotes((on ? parts.filter((x) => x !== en) : [...parts, en]).join(', '))}
+              className={cn('rounded-full border px-3 py-1.5 text-sm font-medium', on ? 'border-ember-500 bg-ember-500 text-white' : 'border-cream-line bg-cream-card text-ink')}>{en} · {mr}</button>
+          );
+        })}
+      </div>
       <textarea
         id="order-notes" value={notes} onChange={(e) => setNotes(e.target.value)} maxLength={500} rows={2}
         placeholder="Less spicy, no onion…" className="input-light mt-1.5 resize-none"

@@ -13,6 +13,8 @@ export default function MenuPage() {
   const [categoryId, setCategoryId] = useState('all');
   const { restaurant } = useTableSession();
   const { token } = useParams();
+  const [mr, setMr] = useState(() => { try { return localStorage.getItem('zaika-lang') === 'mr'; } catch { return false; } });
+  const toggleLang = () => setMr((v) => { try { localStorage.setItem('zaika-lang', v ? 'en' : 'mr'); } catch { /* private mode */ } return !v; });
   const [popularIds, setPopularIds] = useState([]);
   useEffect(() => {
     // A nice extra: if it fails, the menu simply shows without it.
@@ -36,10 +38,13 @@ export default function MenuPage() {
 
   const popular = popularIds.map((id) => menuItems.find((i) => i.id === id && i.is_available)).filter(Boolean);
 
+  const specials = menuItems.filter((i) => i.is_special && i.is_available);
+
   const chips = [{ id: 'all', name: 'All' }, ...categories];
 
   return (
     <div className="-mt-2">
+      <button type="button" className="btn btn-ghost-light mb-3 ml-auto flex !py-1.5" onClick={toggleLang}>{mr ? 'English' : 'मराठी'}</button>
       <div className="relative">
         <Search size={18} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-ink-faint" />
         <input
@@ -100,16 +105,22 @@ export default function MenuPage() {
         </div>
       ) : (
         <>
+          {specials.length > 0 && categoryId === 'all' && !query.trim() && (
+            <section className="mt-4 rounded-2xl bg-gradient-to-br from-ember-600 to-[#E9902B] p-3" aria-labelledby="special-title">
+              <h2 id="special-title" className="mb-3 font-display text-2xl font-bold text-white">⭐ {mr ? 'आजचे खास' : 'Today’s special'}</h2>
+              <div className="space-y-3">{specials.map((i) => <DishCard key={i.id} item={i} mr={mr} />)}</div>
+            </section>
+          )}
           {popular.length > 0 && categoryId === 'all' && !query.trim() && (
             <section className="mt-4 rounded-2xl bg-cream-deep p-3" aria-labelledby="popular-title">
-              <h2 id="popular-title" className="mb-3 font-display text-2xl font-bold text-ink">Popular here</h2>
-              <div className="space-y-3">{popular.map((i) => <DishCard key={i.id} item={i} />)}</div>
+              <h2 id="popular-title" className="mb-3 font-display text-2xl font-bold text-ink">{mr ? 'लोकप्रिय पदार्थ' : 'Popular here'}</h2>
+              <div className="space-y-3">{popular.map((i) => <DishCard key={i.id} item={i} mr={mr} />)}</div>
             </section>
           )}
           {sections.map((s) => (
             <section key={s.id} className="mt-6" aria-labelledby={`cat-${s.id}`}>
               <h2 id={`cat-${s.id}`} className="mb-3 font-display text-2xl font-bold text-ink">{s.name}</h2>
-              <div className="space-y-3">{s.items.map((i) => <DishCard key={i.id} item={i} />)}</div>
+              <div className="space-y-3">{s.items.map((i) => <DishCard key={i.id} item={i} mr={mr} />)}</div>
             </section>
           ))}
         </>
