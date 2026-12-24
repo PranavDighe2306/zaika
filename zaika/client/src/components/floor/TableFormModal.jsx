@@ -13,12 +13,13 @@ export function validateTable({ number, capacity }, others) {
   return errors;
 }
 
-function Form({ table, tables, onSubmit, onClose }) {
+function Form({ table, tables, area, onSubmit, onClose }) {
   const editing = Boolean(table);
   const [values, setValues] = useState({
     number: table?.number ?? Math.max(0, ...tables.map((t) => t.number)) + 1,
     capacity: table?.capacity ?? 4,
     status: table?.status ?? 'available',
+    area: table?.area ?? area ?? 'Ground floor',
   });
   const [errors, setErrors] = useState({});
   const set = (k) => (e) => setValues((v) => ({ ...v, [k]: e.target.value }));
@@ -26,9 +27,11 @@ function Form({ table, tables, onSubmit, onClose }) {
   const submit = (e) => {
     e.preventDefault();
     const found = validateTable(values, tables.filter((t) => t.id !== table?.id));
+    const areaName = values.area.trim();
+    if (!areaName || areaName.length > 30) found.area = 'Enter a floor or area name, up to 30 letters.';
     setErrors(found);
     if (Object.keys(found).length === 0) {
-      onSubmit({ number: Number(values.number), capacity: Number(values.capacity), status: values.status });
+      onSubmit({ number: Number(values.number), capacity: Number(values.capacity), status: values.status, area: areaName });
     }
   };
 
@@ -42,6 +45,11 @@ function Form({ table, tables, onSubmit, onClose }) {
 
   return (
     <form onSubmit={submit} className="space-y-4" noValidate>
+      {field('t-area', 'Floor or area',
+        <>
+          <input id="t-area" list="t-areas" maxLength={30} placeholder="First floor, Terrace…" className="input-dark" value={values.area} onChange={set('area')} aria-invalid={Boolean(errors.area)} />
+          <datalist id="t-areas">{[...new Set(['Ground floor', 'First floor', 'Terrace', ...tables.map((t) => t.area)])].map((a) => <option key={a} value={a} />)}</datalist>
+        </>, errors.area)}
       {field('t-number', 'Table number',
         <input id="t-number" data-autofocus type="number" inputMode="numeric" className="input-dark" value={values.number} onChange={set('number')} aria-invalid={Boolean(errors.number)} />, errors.number)}
       {field('t-cap', 'Seats',
@@ -58,10 +66,10 @@ function Form({ table, tables, onSubmit, onClose }) {
   );
 }
 
-export default function TableFormModal({ open, table, tables, onSubmit, onClose }) {
+export default function TableFormModal({ open, table, tables, area, onSubmit, onClose }) {
   return (
     <Modal open={open} onClose={onClose} title={table ? `Edit table ${table.number}` : 'Add table'}>
-      <Form key={table?.id ?? 'new'} table={table} tables={tables} onSubmit={onSubmit} onClose={onClose} />
+      <Form key={table?.id ?? 'new'} table={table} tables={tables} area={area} onSubmit={onSubmit} onClose={onClose} />
     </Modal>
   );
 }

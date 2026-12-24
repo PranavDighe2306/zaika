@@ -66,8 +66,11 @@ export default function StaffFloorPage() {
       {tables.length === 0 ? (
         <p className="mt-16 text-center text-coal-200">No tables yet. An admin or manager can add them under Floor &amp; tables.</p>
       ) : (
-        <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-5">
-          {tables.map((t) => {
+        [...new Set(tables.map((t) => t.area))].map((area) => (
+        <div key={area}>
+        <h2 className="mt-5 font-display text-xl font-bold text-cream">{area}</h2>
+        <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-5">
+          {tables.filter((t) => t.area === area).map((t) => {
             const meta = STATUS_META[t.status];
             return (
               <button
@@ -88,6 +91,8 @@ export default function StaffFloorPage() {
             );
           })}
         </div>
+        </div>
+        ))
       )}
 
       {selected && (

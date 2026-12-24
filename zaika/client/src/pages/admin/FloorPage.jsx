@@ -26,6 +26,9 @@ export default function FloorPage() {
   const [regenerating, setRegenerating] = useState(null);
   const [printing, setPrinting] = useState(null);
 
+  const [chosenArea, setChosenArea] = useState(null);
+  const areas = [...new Set(tables.map((t) => t.area))];
+  const area = areas.includes(chosenArea) ? chosenArea : areas[0];
   const selected = tables.find((t) => t.id === selectedId) ?? null;
   const counts = Object.fromEntries(STATUS_ORDER.map((s) => [s, tables.filter((t) => t.status === s).length]));
   const inUse = counts.occupied + counts.ordering + counts.bill;
@@ -45,6 +48,7 @@ export default function FloorPage() {
       } else {
         const created = await addTable(values);
         setSelectedId(created.id);
+        setChosenArea(values.area);
         toast.success(`Table ${values.number} added. Drag it into place with Arrange layout.`);
       }
       setForm(null);
@@ -91,7 +95,8 @@ export default function FloorPage() {
             <Move size={16} /> {arrange ? 'Done arranging' : 'Arrange layout'}
           </button>
           <button className="btn btn-ghost-dark" onClick={() => setPrinting(tables)} disabled={tables.length === 0}><Printer size={16} /> Print all QR codes</button>
-          <button className="btn btn-primary-glow" onClick={() => setForm({ table: null })}><Plus size={16} /> Add table</button>
+          <button className="btn btn-ghost-dark" onClick={() => setForm({ table: null, area: '' })}><Plus size={16} /> Add floor or area</button>
+          <button className="btn btn-primary-glow" onClick={() => setForm({ table: null, area })}><Plus size={16} /> Add table</button>
         </div>
       </div>
 
@@ -103,11 +108,20 @@ export default function FloorPage() {
         ))}
       </ul>
 
+      {areas.length > 0 && (
+        <div className="mt-4 flex flex-wrap gap-2" role="group" aria-label="Floors and areas">
+          {areas.map((a) => (
+            <button key={a} className={cn('btn', a === area ? 'btn-primary' : 'btn-ghost-dark')} aria-pressed={a === area}
+              onClick={() => { setChosenArea(a); setSelectedId(null); }}>{a}</button>
+          ))}
+        </div>
+      )}
+
       {arrange && <p className="mt-4 rounded-xl bg-ember-500/10 px-4 py-2.5 text-sm text-ember-200">Drag tables to where they sit in your restaurant. Positions snap to a grid and save automatically.</p>}
 
       <div className="mt-5 grid gap-5 lg:grid-cols-[1fr_340px]">
-        <FloorMap tables={tables} selectedId={selectedId} onSelect={select} arrange={arrange}
-          onMove={(id, x, y) => run(moveTable(id, x, y))} onAdd={() => setForm({ table: null })} />
+        <FloorMap tables={tables.filter((t) => t.area === area)} selectedId={selectedId} onSelect={select} arrange={arrange}
+          onMove={(id, x, y) => run(moveTable(id, x, y))} onAdd={() => setForm({ table: null, area })} />
         <div ref={detailRef} className="scroll-mt-20 lg:sticky lg:top-6 lg:self-start">
           <TableDetail
             table={selected}
@@ -122,7 +136,7 @@ export default function FloorPage() {
         </div>
       </div>
 
-      <TableFormModal open={Boolean(form)} table={form?.table ?? null} tables={tables} onSubmit={submitForm} onClose={() => setForm(null)} />
+      <TableFormModal open={Boolean(form)} table={form?.table ?? null} tables={tables} area={form?.area} onSubmit={submitForm} onClose={() => setForm(null)} />
       <ConfirmDialog open={Boolean(deleting)} title={`Delete table ${deleting?.number}?`} confirmLabel="Delete table"
         message="Its QR code will stop working. Past orders keep their table number. This can't be undone." onConfirm={confirmDelete} onCancel={() => setDeleting(null)} />
       <ConfirmDialog open={Boolean(regenerating)} title={`New QR code for table ${regenerating?.number}?`} confirmLabel="Create new QR code"

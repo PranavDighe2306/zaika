@@ -55,10 +55,10 @@ export function useTables() {
     if (err) { await load(); throw friendly(err); }
   }, [load]);
 
-  const addTable = useCallback(async ({ number, capacity, status }) => {
+  const addTable = useCallback(async ({ number, capacity, status, area }) => {
     const spot = findFreeSpot(tables);
     const { data, error: err } = await supabase.from('restaurant_tables')
-      .insert({ restaurant_id: rid, number, capacity, status, pos_x: spot.x, pos_y: spot.y })
+      .insert({ restaurant_id: rid, number, capacity, status, area, pos_x: spot.x, pos_y: spot.y })
       .select().single();
     if (err) throw friendly(err);
     await load();
