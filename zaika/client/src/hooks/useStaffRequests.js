@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { supabase } from '../lib/supabaseClient.js';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useToast } from '../context/ToastContext.jsx';
@@ -11,6 +11,8 @@ export const REQUEST_LABEL = { waiter: 'Waiter call', water: 'Water', napkins: '
 const alertText = (r) => (r.type === 'waiter'
   ? `Table ${r.table_number} is calling`
   : `Waiter for Table ${r.table_number}: ${REQUEST_LABEL[r.type].toLowerCase()}`);
+
+const REMIND_AFTER_MS = 60_000;
 
 /** Open and acknowledged guest requests, live. New ones raise a toast. */
 export function useStaffRequests() {
@@ -38,6 +40,25 @@ export function useStaffRequests() {
   }, [rid]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const { live, refresh } = useLiveTable({ restaurantId: rid, tables: ['waiter_requests'], load });
+
+  // Repeat the alert each minute for calls nobody has acknowledged or finished.
+  const openRef = useRef([]);
+  openRef.current = state.requests.filter((r) => r.status === 'open');
+  const alertedAt = useRef(new Map());
+  useEffect(() => {
+    const timer = setInterval(() => {
+      const now = Date.now();
+      const due = openRef.current.filter((r) => {
+        if (!alertedAt.current.has(r.id)) alertedAt.current.set(r.id, now);
+        return now - alertedAt.current.get(r.id) >= REMIND_AFTER_MS;
+      });
+      const messages = due.map((r) => `Still waiting. ${alertText(r)}`);
+      due.forEach((r) => alertedAt.current.set(r.id, now));
+      announce(messages);
+      messages.forEach((m) => toast.success(m));
+    }, 5000);
+    return () => clearInterval(timer);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const setStatus = useCallback(async (id, status) => {
     const { error } = await supabase.from('waiter_requests').update({ status }).eq('id', id);
