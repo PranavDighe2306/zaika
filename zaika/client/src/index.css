@@ -6,7 +6,7 @@
   html { -webkit-tap-highlight-color: transparent; }
   body { @apply font-sans antialiased; }
   /* Customer pages are light, management pages are dark. Shells set the theme class. */
-  .theme-customer { @apply bg-cream text-ink; }
+  .theme-customer { @apply bg-cream text-ink; background-image: radial-gradient(90rem 28rem at 50% -8rem, rgba(232,96,44,.20), transparent 70%); }
   .theme-dash { @apply bg-coal-900 text-coal-200; }
   :focus-visible { outline: 2px solid #E67424; outline-offset: 2px; }
 }
@@ -16,7 +16,7 @@
     @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold
            transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-50;
   }
-  .btn-primary { @apply bg-ember-500 text-white hover:bg-ember-400 active:bg-ember-600; }
+  .btn-primary { @apply bg-leaf text-white hover:bg-leaf-hover active:bg-leaf-press; }
   .btn-primary-glow { @apply btn-primary shadow-glow; }
   .btn-ghost-light { @apply border border-cream-line bg-cream-card text-ink hover:bg-cream-deep; }
   .btn-danger { @apply bg-status-bill text-white hover:opacity-90; }
