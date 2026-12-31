@@ -1,171 +1,58 @@
-import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
 import { BRAND } from '../config/brand.js';
-import { supabase } from '../lib/supabaseClient.js';
-import { formatRupees } from '../lib/money.js';
-import './home.css';
+import { Link } from 'react-router-dom';
+import { QrCode, UtensilsCrossed, BellRing, ChefHat } from 'lucide-react';
 
-/** The live menu, readable by anyone. Only what is really in the database is shown. */
-function useLiveMenu() {
-  const [menu, setMenu] = useState({ categories: [], items: [] });
-  useEffect(() => {
-    if (!supabase) return;
-    Promise.all([
-      supabase.from('menu_categories').select('id, name, sort_order').order('sort_order'),
-      supabase.from('menu_items').select('id, category_id, name, description, price, image_url, is_veg, is_available, is_special, sort_order').order('sort_order'),
-    ]).then(([c, i]) => {
-      if (!c.error && !i.error) setMenu({ categories: c.data ?? [], items: (i.data ?? []).filter((x) => x.is_available) });
-    }, () => {});
-  }, []);
-  return menu;
-}
+const steps = [
+  { icon: QrCode, title: 'Scan', note: 'Point your camera at the QR code on your table.' },
+  { icon: UtensilsCrossed, title: 'Order', note: 'Pick your dishes. They go straight to the kitchen.' },
+  { icon: BellRing, title: 'Relax', note: 'Follow your food, call a waiter or play a game.' },
+];
 
-function Dish({ item, photo }) {
-  return (
-    <article>
-      {photo && item.image_url && <figure><img src={item.image_url} alt={item.name} loading="lazy" /></figure>}
-      <div className="dish">
-        <h3>{item.name}<span className={item.is_veg ? 'veg' : 'veg non'}>{item.is_veg ? 'Veg' : 'Non-veg'}</span></h3>
-        <span className="price">{formatRupees(Number(item.price))}</span>
-        {item.description && <p>{item.description}</p>}
-      </div>
-    </article>
-  );
-}
+const DISHES = ['🍛', '🫓', '🍢', '🥭', '🍨', '🥟', '☕', '🍚'];
 
-function Reservation() {
-  function send(e) {
-    e.preventDefault();
-    const f = Object.fromEntries(new FormData(e.currentTarget));
-    const text = `Table request: ${f.guests} guests on ${f.date} at ${f.time}. Name: ${f.name}, phone: ${f.phone}.`;
-    window.open(`https://wa.me/${BRAND.whatsapp}?text=${encodeURIComponent(text)}`, '_blank', 'noopener');
-  }
-  const now = new Date();
-  const today = new Date(now - now.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
-  return (
-    <section id="reserve" className="dark split reveal">
-      <div>
-        <h2>Reserve a <em>table</em></h2>
-        <p>{BRAND.whatsapp ? 'Your request opens in WhatsApp. It is confirmed only when we reply.' : 'Preview only: online reservations are not set up, so nothing is sent.'}</p>
-      </div>
-      <form onSubmit={send}>
-        <label>Date<input name="date" type="date" min={today} required /></label>
-        <label>Time<input name="time" type="time" required /></label>
-        <label>Guests<input name="guests" type="number" min="1" max="20" defaultValue="2" required /></label>
-        <label>Name<input name="name" autoComplete="name" required /></label>
-        <label>Phone<input name="phone" type="tel" autoComplete="tel" required /></label>
-        <button className="cta" disabled={!BRAND.whatsapp}>Request table</button>
-      </form>
-    </section>
-  );
-}
+// A ring of dishes turning in 3D, and step cards that stand up as the page opens.
+const DEPTH_CSS = `
+.zk-stage { perspective: 700px; height: 150px; display: grid; place-items: center; }
+.zk-ring { position: relative; width: 0; height: 0; transform-style: preserve-3d; animation: zk-spin 16s linear infinite; }
+.zk-dish { position: absolute; left: -32px; top: -32px; width: 64px; height: 64px; display: grid; place-items: center; font-size: 34px;
+  border-radius: 50%; background: radial-gradient(circle at 32% 28%, #fff, #F8E8D2 70%, #D9B98C);
+  box-shadow: 0 14px 18px -6px rgba(40,8,0,.55); transform: rotateY(var(--a)) translateZ(125px); }
+.zk-title { text-shadow: 0 1px 0 #d9774f, 0 2px 0 #b9542f, 0 3px 0 #9c3f20, 0 4px 0 #7f2f16, 0 5px 0 #66220f, 0 14px 20px rgba(40,8,0,.5); }
+.zk-step { transform-origin: top; animation: zk-stand .8s ease-out backwards; }
+@keyframes zk-spin { from { transform: rotateX(-16deg) rotateY(0); } to { transform: rotateX(-16deg) rotateY(360deg); } }
+@keyframes zk-stand { from { transform: perspective(600px) rotateX(-70deg); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .zk-ring, .zk-step { animation: none; } .zk-ring { transform: rotateX(-16deg); } }
+`;
 
-/** Public front page. Guests order from their table’s QR code; staff sign in from the footer. */
+/** Public front page. Guests order from their table’s QR code; staff sign in from here. */
 export default function Home() {
-  const { categories, items } = useLiveMenu();
-  const [chosen, setChosen] = useState(null);
-  const [open, setOpen] = useState(false);
-  const shown = categories.filter((c) => items.some((i) => i.category_id === c.id));
-  const current = chosen ?? shown[0]?.id;
-  const signature = [...items].sort((a, b) => Number(b.is_special) - Number(a.is_special)).slice(0, 4);
-  const hasContact = BRAND.address || BRAND.phone || BRAND.hours;
-  const links = [['top', 'Home'], ['story', 'Our Story'], ['menu', 'Menu'], BRAND.gallery.length && ['gallery', 'Gallery'], ['reserve', 'Reservations'], hasContact && ['contact', 'Contact']].filter(Boolean);
-  const map = `https://www.google.com/maps?q=${encodeURIComponent(BRAND.address)}`;
-
-  useEffect(() => {
-    const els = document.querySelectorAll('.zk .reveal:not(.in)');
-    if (!('IntersectionObserver' in window)) { els.forEach((el) => el.classList.add('in')); return undefined; }
-    const seen = new IntersectionObserver((entries) => entries.forEach((e) => {
-      if (e.isIntersecting) { e.target.classList.add('in'); seen.unobserve(e.target); }
-    }), { threshold: 0.08 });
-    els.forEach((el) => seen.observe(el));
-    return () => seen.disconnect();
-  }, [items.length]);
-
   return (
-    <div className="zk" id="top">
-      <nav aria-label="Main">
-        <a href="#top" className="mark">{BRAND.logo ? <img src={BRAND.logo} alt={BRAND.name} style={{ height: 40, width: 'auto' }} /> : BRAND.name}</a>
-        <button type="button" className="burger" aria-expanded={open} onClick={() => setOpen(!open)}>{open ? 'Close' : 'Menu'}</button>
-        <div className={open ? 'links open' : 'links'}>{links.map(([id, label]) => <a key={id} href={`#${id}`} onClick={() => setOpen(false)}>{label}</a>)}</div>
-        <a href="#reserve" className="cta">Reserve</a>
-      </nav>
-
-      <header style={BRAND.heroPhoto ? { '--photo': `url("${BRAND.heroPhoto}")` } : undefined}>
-        <h1>{BRAND.name}</h1>
-        <p>{BRAND.tagline}</p>
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '1rem' }}>
-          <a href="#menu" className="cta">Explore Menu</a>
-          <a href="#reserve" className="cta ghost">Reserve a Table</a>
+    <div className="theme-customer min-h-dvh">
+      <header className="bg-gradient-to-br from-ember-700 via-ember-500 to-[#E9902B] px-5 pb-24 pt-14 text-center text-white">
+        <style>{DEPTH_CSS}</style>
+        <div aria-hidden="true" className="zk-stage">
+          <div className="zk-ring">
+            {DISHES.map((d, i) => <span key={d} className="zk-dish" style={{ '--a': `${i * 45}deg` }}>{d}</span>)}
+          </div>
         </div>
-        <small>Scroll to discover ↓</small>
+        <h1 className="zk-title mt-4 font-display text-7xl font-bold tracking-tight sm:text-8xl">{BRAND.name}</h1>
+        <p className="mx-auto mt-3 max-w-md font-display text-xl text-cream">{BRAND.tagline}</p>
       </header>
 
-      <section id="story" className="split reveal">
-        <h2>Unhurried meals, <em>easy ordering</em></h2>
-        <div>
-          <p>{BRAND.story}</p>
-          {BRAND.storyPhoto && <figure style={{ margin: '2rem 0' }}><img src={BRAND.storyPhoto} alt={`Inside ${BRAND.name}`} loading="lazy" /></figure>}
-          <p><a href="#menu">See what we serve →</a></p>
-        </div>
-      </section>
-
-      {signature.length > 0 && (
-        <section className="reveal">
-          <h2>From our <em>kitchen</em></h2>
-          <div className="signature">{signature.map((i) => <Dish key={i.id} item={i} photo />)}</div>
-        </section>
-      )}
-
-      <section id="menu" className="split reveal">
-        <h2>The <em>menu</em></h2>
-        <div style={{ minWidth: 0 }}>
-          <div className="tabs" role="group" aria-label="Menu categories">
-            {shown.map((c) => <button type="button" key={c.id} aria-pressed={c.id === current} onClick={() => setChosen(c.id)}>{c.name}</button>)}
-          </div>
-          {shown.length === 0 && <p>The menu is not available right now.</p>}
-          <div className="list" key={current}>{items.filter((i) => i.category_id === current).map((i) => <Dish key={i.id} item={i} />)}</div>
-        </div>
-      </section>
-
-      {BRAND.gallery.length > 0 && (
-        <section id="gallery" className="reveal">
-          <h2 style={{ marginBottom: '2rem' }}>Around the <em>table</em></h2>
-          <div className="gallery">{BRAND.gallery.map((g) => <figure key={g.src}><img src={g.src} alt={g.alt} loading="lazy" /></figure>)}</div>
-        </section>
-      )}
-
-      <section className="split reveal">
-        <h2>At your <em>table</em></h2>
-        <div>
-          {[['Order from your seat', 'Scan the code and send your order to the kitchen.'], ['Follow your food', 'See each order move from accepted to served.'], ['Call with a tap', 'Ask for a waiter, water, napkins or the bill.']].map(([t, d]) => (
-            <div className="dish" key={t}><h3>{t}</h3><p>{d}</p></div>
+      <main className="mx-auto -mt-14 max-w-3xl px-5 pb-12">
+        <ol className="grid gap-4 sm:grid-cols-3">
+          {steps.map(({ icon: Icon, title, note }, i) => (
+            <li key={title} className="card-light zk-step p-5 text-center" style={{ animationDelay: `${i * 0.15}s` }}>
+              <span className="mx-auto grid h-14 w-14 place-items-center rounded-full bg-cream-deep text-ember-600"><Icon size={26} /></span>
+              <h2 className="mt-3 font-display text-2xl font-bold text-ink">{i + 1}. {title}</h2>
+              <p className="mt-1 text-sm text-ink-soft">{note}</p>
+            </li>
           ))}
+        </ol>
+        <div className="mt-10 text-center">
+          <Link to="/login" className="btn btn-ghost-light"><ChefHat size={16} /> Staff sign in</Link>
         </div>
-      </section>
-
-      <Reservation />
-
-      {hasContact && (
-        <section id="contact" className="split reveal">
-          <div>
-            <h2>Find <em>us</em></h2>
-            <p>{BRAND.address}</p>
-            <p>{BRAND.hours}</p>
-            {BRAND.phone && <p><a href={`tel:${BRAND.phone}`}>{BRAND.phone}</a></p>}
-            {BRAND.address && <a className="cta" href={map} target="_blank" rel="noreferrer">Get directions</a>}
-          </div>
-          {BRAND.address && <iframe title="Map" src={`${map}&output=embed`} loading="lazy" style={{ width: '100%', height: 360, border: 0 }} />}
-        </section>
-      )}
-
-      <footer>
-        <span className="mark">{BRAND.name}</span>
-        <span>{links.map(([id, label]) => <a key={id} href={`#${id}`} style={{ marginRight: '1rem' }}>{label}</a>)}</span>
-        {BRAND.socials.map((s) => <a key={s.url} href={s.url} target="_blank" rel="noreferrer">{s.label}</a>)}
-        <Link to="/login">Staff sign in</Link>
-        <span>© {new Date().getFullYear()} {BRAND.name}</span>
-      </footer>
+      </main>
     </div>
   );
 }
