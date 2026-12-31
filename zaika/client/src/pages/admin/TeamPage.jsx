@@ -1,3 +1,4 @@
+import ConfirmDialog from '../../components/ui/ConfirmDialog.jsx';
 import { useCallback, useEffect, useState } from 'react';
 import { Loader2, Plus, UserCheck, UserX } from 'lucide-react';
 import { supabase } from '../../lib/supabaseClient.js';
@@ -79,6 +80,7 @@ export default function TeamPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [adding, setAdding] = useState(false);
+  const [removing, setRemoving] = useState(null);
 
   const load = useCallback(async () => {
     const { data, error: err } = await supabase.from('staff')
@@ -94,7 +96,21 @@ export default function TeamPage() {
   const toggle = async (m) => {
     const { error: err } = await supabase.from('staff').update({ is_active: !m.is_active }).eq('id', m.id);
     if (err) return toast.error(err.message.includes('at least one active admin') ? 'Keep at least one active admin.' : 'Could not update this person.');
+    // Free their tables, so calls from those tables alert everyone instead of nobody.
+    if (m.is_active) {
+      const { error: tableErr } = await supabase.from('restaurant_tables').update({ assigned_staff_id: null }).eq('assigned_staff_id', m.id);
+      if (tableErr) toast.error('Deactivated, but their tables are still assigned. Reassign them on Floor & tables.');
+    }
     toast.success(`${m.profiles?.full_name ?? 'Team member'} ${m.is_active ? 'deactivated' : 'reactivated'}`);
+    load();
+  };
+
+  const remove = async () => {
+    const m = removing;
+    setRemoving(null);
+    const { data, error: err } = await supabase.from('staff').delete().eq('id', m.id).select('id');
+    if (err || !data?.length) return toast.error('Could not remove this person.');
+    toast.success(`${m.profiles?.full_name ?? 'Team member'} removed`);
     load();
   };
 
@@ -118,14 +134,20 @@ export default function TeamPage() {
                   <p className={`truncate font-semibold ${m.is_active ? 'text-cream' : 'text-coal-400 line-through'}`}>{m.profiles?.full_name ?? 'Unnamed'}</p>
                   <p className="text-xs text-coal-300">{ROLE_LABEL[m.role]}{m.station ? ` · ${m.station}` : m.role === 'kitchen' ? ' · all stations' : ''}</p>
                 </div>
-                <button className="btn btn-ghost-dark !px-3 !py-2" onClick={() => toggle(m)}>
-                  {m.is_active ? <><UserX size={15} /> Deactivate</> : <><UserCheck size={15} /> Reactivate</>}
-                </button>
+                <div className="flex gap-2">
+                  <button className="btn btn-ghost-dark !px-3 !py-2" onClick={() => toggle(m)}>
+                    {m.is_active ? <><UserX size={15} /> Deactivate</> : <><UserCheck size={15} /> Reactivate</>}
+                  </button>
+                  {!m.is_active && <button className="btn btn-ghost-dark !px-3 !py-2 text-status-bill" onClick={() => setRemoving(m)}>Remove</button>}
+                </div>
               </li>
             ))}
           </ul>
         )}
 
+      <ConfirmDialog open={Boolean(removing)} title="Remove this person?" confirmLabel="Remove"
+        message={removing && `${removing.profiles?.full_name ?? 'This person'} will leave your team list and lose access. You cannot undo this here.`}
+        onCancel={() => setRemoving(null)} onConfirm={remove} />
       <Modal open={adding} onClose={() => setAdding(false)} title="Add team member">
         <AddMemberForm onClose={() => setAdding(false)} onDone={() => { setAdding(false); load(); }} />
       </Modal>
