@@ -7,6 +7,7 @@ import { TableSessionProvider, useTableSession } from '../../context/TableSessio
 import { isSupabaseConfigured } from '../../lib/supabaseClient.js';
 import { cn } from '../../lib/cn.js';
 import HelpSheet from '../customer/HelpSheet.jsx';
+import OrderAlerts from '../customer/OrderAlerts.jsx';
 
 function Frame() {
   const { token } = useParams();
@@ -17,6 +18,7 @@ function Frame() {
 
   return (
     <div className="theme-customer min-h-dvh">
+      <OrderAlerts orders={orders.list} />
       <div className="mx-auto flex min-h-dvh max-w-lg flex-col">
         <header className="sticky top-0 z-20 flex items-center justify-between border-b border-cream-line bg-cream/90 px-5 pb-3 pt-[max(1rem,env(safe-area-inset-top))] backdrop-blur">
           <div>

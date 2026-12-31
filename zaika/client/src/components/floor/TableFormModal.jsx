@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { supabase } from '../../lib/supabaseClient.js';
+import { useEffect, useState } from 'react';
 import Modal from '../ui/Modal.jsx';
 import { STATUS_META, STATUS_ORDER } from '../../config/tableStatus.js';
 
@@ -19,9 +20,16 @@ function Form({ table, tables, area, onSubmit, onClose }) {
     number: table?.number ?? Math.max(0, ...tables.map((t) => t.number)) + 1,
     capacity: table?.capacity ?? 4,
     status: table?.status ?? 'available',
+    assigned_staff_id: table?.assigned_staff_id ?? '',
     area: table?.area ?? area ?? 'Ground floor',
   });
   const [errors, setErrors] = useState({});
+  const [waiters, setWaiters] = useState([]);
+  useEffect(() => {
+    supabase.from('staff').select('id, role, profiles(full_name)').eq('is_active', true).in('role', ['waiter', 'kitchen'])
+      .then(({ data }) => Array.isArray(data) && setWaiters(data));
+  }, []);
+  const tablesOf = (id) => tables.filter((t) => t.assigned_staff_id === id && t.id !== table?.id).length;
   const set = (k) => (e) => setValues((v) => ({ ...v, [k]: e.target.value }));
 
   const submit = (e) => {
@@ -31,7 +39,7 @@ function Form({ table, tables, area, onSubmit, onClose }) {
     if (!areaName || areaName.length > 30) found.area = 'Enter a floor or area name, up to 30 letters.';
     setErrors(found);
     if (Object.keys(found).length === 0) {
-      onSubmit({ number: Number(values.number), capacity: Number(values.capacity), status: values.status, area: areaName });
+      onSubmit({ number: Number(values.number), capacity: Number(values.capacity), status: values.status, area: areaName, assigned_staff_id: values.assigned_staff_id || null });
     }
   };
 
@@ -50,6 +58,11 @@ function Form({ table, tables, area, onSubmit, onClose }) {
           <input id="t-area" list="t-areas" maxLength={30} placeholder="First floor, Terrace…" className="input-dark" value={values.area} onChange={set('area')} aria-invalid={Boolean(errors.area)} />
           <datalist id="t-areas">{[...new Set(['Ground floor', 'First floor', 'Terrace', ...tables.map((t) => t.area)])].map((a) => <option key={a} value={a} />)}</datalist>
         </>, errors.area)}
+      {field('t-waiter', 'Assigned waiter',
+        <select id="t-waiter" className="input-dark" value={values.assigned_staff_id} onChange={set('assigned_staff_id')}>
+          <option value="">Nobody (alerts everyone)</option>
+          {waiters.map((w) => <option key={w.id} value={w.id} disabled={tablesOf(w.id) >= 5}>{w.profiles?.full_name ?? 'Staff'} ({tablesOf(w.id)} of 5 tables)</option>)}
+        </select>)}
       {field('t-number', 'Table number',
         <input id="t-number" data-autofocus type="number" inputMode="numeric" className="input-dark" value={values.number} onChange={set('number')} aria-invalid={Boolean(errors.number)} />, errors.number)}
       {field('t-cap', 'Seats',

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Link, useLocation, useParams } from 'react-router-dom';
 import { ClipboardList, Loader2, Wifi, WifiOff } from 'lucide-react';
 import { useTableSession } from '../../context/TableSessionContext.jsx';
@@ -6,7 +6,7 @@ import { ORDER_STATUS, STEPS } from '../../config/orderStatus.js';
 import { formatPaise, rupeesToPaise } from '../../lib/money.js';
 import { cn } from '../../lib/cn.js';
 import { supabase } from '../../lib/supabaseClient.js';
-import WaiterDash from './WaiterDash.jsx';
+import FamilyTime from '../../components/family/FamilyTime.jsx';
 
 const TONE = {
   wait: 'bg-status-ordering/15 text-status-ordering',
@@ -14,62 +14,6 @@ const TONE = {
   done: 'bg-status-available/15 text-status-available',
   bad: 'bg-status-bill/15 text-status-bill',
 };
-
-const WAITING = ['pending', 'accepted', 'preparing', 'ready'];
-const DISHES = [['🍛', 'curry'], ['🥟', 'dumpling'], ['🍚', 'rice'], ['🍨', 'ice cream'], ['🥭', 'mango'], ['☕', 'tea']];
-
-const deal = () => [...DISHES, ...DISHES]
-  .map(([icon, name]) => ({ icon, name, sort: Math.random() }))
-  .sort((a, b) => a.sort - b.sort);
-
-/** Find-the-pairs game to pass the time until the food arrives. Runs entirely on the guest's phone. */
-function WaitingGame() {
-  const [cards, setCards] = useState(deal);
-  const [open, setOpen] = useState([]);
-  const [found, setFound] = useState([]);
-  const [tries, setTries] = useState(0);
-  const won = found.length === DISHES.length;
-
-  useEffect(() => {
-    if (open.length < 2) return undefined;
-    const [a, b] = open;
-    const match = cards[a].name === cards[b].name;
-    const id = setTimeout(() => {
-      if (match) setFound((f) => [...f, cards[a].name]);
-      setOpen([]);
-    }, match ? 250 : 800);
-    return () => clearTimeout(id);
-  }, [open, cards]);
-
-  function flip(i) {
-    if (open.length === 2 || open.includes(i) || found.includes(cards[i].name)) return;
-    if (open.length === 1) setTries((t) => t + 1);
-    setOpen([...open, i]);
-  }
-
-  function restart() { setCards(deal()); setOpen([]); setFound([]); setTries(0); }
-
-  return (
-    <section className="card-light mt-3 p-4" aria-labelledby="game-title">
-      <h2 id="game-title" className="font-display text-xl font-bold text-ink">Match the dishes</h2>
-      <p className="text-sm text-ink-soft" aria-live="polite">
-        {won ? `All pairs found in ${tries} tries.` : `Find the pairs while you wait. Tries: ${tries}`}
-      </p>
-      <div className="mt-3 grid grid-cols-4 gap-2">
-        {cards.map((c, i) => {
-          const shown = open.includes(i) || found.includes(c.name);
-          return (
-            <button key={i} type="button" onClick={() => flip(i)} aria-label={shown ? c.name : `Hidden card ${i + 1}`}
-              className={cn('aspect-square rounded-xl text-3xl transition-colors', shown ? 'bg-cream-deep' : 'bg-ember-500')}>
-              <span aria-hidden="true">{shown ? c.icon : ''}</span>
-            </button>
-          );
-        })}
-      </div>
-      <button type="button" className="btn btn-ghost-light mt-3 w-full" onClick={restart}>{won ? 'Play again' : 'Start over'}</button>
-    </section>
-  );
-}
 
 function Rating({ orderId }) {
   const { token } = useParams();
@@ -91,62 +35,6 @@ function Rating({ orderId }) {
             className={cn('px-2 text-3xl', n <= stars ? 'text-ember-500' : 'text-ink-faint')}>{n <= stars ? '★' : '☆'}</button>
         ))}
       </div>
-    </div>
-  );
-}
-
-const LINES = [[0, 1, 2], [3, 4, 5], [6, 7, 8], [0, 3, 6], [1, 4, 7], [2, 5, 8], [0, 4, 8], [2, 4, 6]];
-const winner = (b) => LINES.map(([x, y, z]) => (b[x] && b[x] === b[y] && b[x] === b[z] ? b[x] : null)).find(Boolean);
-
-/** The phone's move: win if it can, else block, else usually the centre or a random square. */
-function phoneMove(board) {
-  const free = board.map((v, i) => (v ? null : i)).filter((i) => i !== null);
-  const finishes = (mark) => free.find((i) => winner(board.map((v, j) => (j === i ? mark : v))) === mark);
-  return finishes('O') ?? finishes('X') ?? (free.includes(4) && Math.random() < 0.6 ? 4 : free[Math.floor(Math.random() * free.length)]);
-}
-
-function TicTacToe() {
-  const [board, setBoard] = useState(Array(9).fill(''));
-  const won = winner(board);
-  const over = won || board.every(Boolean);
-
-  function play(i) {
-    if (over || board[i]) return;
-    const next = board.map((v, j) => (j === i ? 'X' : v));
-    if (!winner(next) && next.some((v) => !v)) next[phoneMove(next)] = 'O';
-    setBoard(next);
-  }
-
-  return (
-    <section className="card-light mt-3 p-4" aria-labelledby="ttt-title">
-      <h2 id="ttt-title" className="font-display text-xl font-bold text-ink">Three in a row</h2>
-      <p className="text-sm text-ink-soft" aria-live="polite">
-        {won === 'X' ? 'You won.' : won === 'O' ? 'The phone won.' : over ? 'It’s a draw.' : 'You are X. Your turn.'}
-      </p>
-      <div className="mx-auto mt-3 grid max-w-64 grid-cols-3 gap-2">
-        {board.map((v, i) => (
-          <button key={i} type="button" onClick={() => play(i)} aria-label={`Square ${i + 1}${v ? `, ${v}` : ''}`}
-            className={cn('aspect-square rounded-xl bg-cream-deep text-3xl font-bold', v === 'X' ? 'text-ember-600' : 'text-ink')}>{v}</button>
-        ))}
-      </div>
-      <button type="button" className="btn btn-ghost-light mt-3 w-full" onClick={() => setBoard(Array(9).fill(''))}>{over ? 'Play again' : 'Start over'}</button>
-    </section>
-  );
-}
-
-function Games() {
-  const [game, setGame] = useState('match');
-  return (
-    <div className="mt-6">
-      <div className="flex gap-2">
-        {[['match', 'Match the dishes'], ['ttt', 'Three in a row'], ['dash', 'Waiter Dash']].map(([id, label]) => (
-          <button key={id} type="button" aria-pressed={game === id} onClick={() => setGame(id)}
-            className={cn('flex-1 rounded-full border px-3 py-2 text-sm font-semibold', game === id ? 'border-ember-500 bg-ember-500 text-white' : 'border-cream-line bg-cream-card text-ink-soft')}>{label}</button>
-        ))}
-      </div>
-      {game === 'match' && <WaitingGame />}
-      {game === 'ttt' && <TicTacToe />}
-      {game === 'dash' && <WaiterDash />}
     </div>
   );
 }
@@ -234,6 +122,7 @@ function OrderCard({ order, highlight }) {
 }
 
 export default function OrdersPage() {
+  const [playing, setPlaying] = useState(false);
   const { token } = useParams();
   const { state } = useLocation();
   const { orders, live, refreshOrders } = useTableSession();
@@ -267,7 +156,8 @@ export default function OrdersPage() {
           <ul className="mt-4 space-y-4">
             {orders.list.map((o) => <OrderCard key={o.id} order={o} highlight={state?.justPlaced === o.id} />)}
           </ul>
-          {orders.list.some((o) => WAITING.includes(o.status)) && <Games />}
+          <button type="button" className="btn btn-primary mt-6 w-full !py-4 text-lg" onClick={() => setPlaying(true)}>👨‍👩‍👧 Enjoy Family Time</button>
+          {playing && <FamilyTime onClose={() => setPlaying(false)} />}
         </>
       )}
     </div>
