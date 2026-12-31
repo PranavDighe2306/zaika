@@ -1,3 +1,4 @@
+import { BRAND } from '../../config/brand.js';
 import { useEffect, useState } from 'react';
 import { NavLink, Outlet, Link, useLocation } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
@@ -47,7 +48,7 @@ export default function DashboardShell({ title, nav: allNav }) {
     <Link to="/" className="flex items-center gap-2.5 px-3">
       <span className="grid h-8 w-8 place-items-center rounded-lg bg-ember-500 font-display text-lg font-bold text-white shadow-glow-soft">Z</span>
       <span>
-        <span className="block font-display text-lg font-bold leading-none text-cream">Zaika</span>
+        <span className="block font-display text-lg font-bold leading-none text-cream">{BRAND.name}</span>
         <span className="text-xs text-coal-300">{title}</span>
       </span>
     </Link>

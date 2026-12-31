@@ -1,3 +1,4 @@
+import { BRAND } from '../config/brand.js';
 import { useState } from 'react';
 import { Navigate } from 'react-router-dom';
 import { Loader2 } from 'lucide-react';
@@ -31,7 +32,7 @@ export default function Login() {
       <div className="pointer-events-none absolute -top-40 left-1/2 h-96 w-[40rem] -translate-x-1/2 rounded-full bg-ember-500/20 blur-3xl" />
       <form onSubmit={submit} noValidate className="card-dark relative w-full max-w-sm space-y-4 p-7">
         <div>
-          <p className="font-display text-4xl font-bold text-cream">Zaika</p>
+          <p className="font-display text-4xl font-bold text-cream">{BRAND.name}</p>
           <p className="mt-1 text-sm text-coal-300">Sign in to your restaurant account.</p>
         </div>
 
