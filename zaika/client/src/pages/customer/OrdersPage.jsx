@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useLocation, useParams } from 'react-router-dom';
 import { ClipboardList, Loader2, Wifi, WifiOff } from 'lucide-react';
 import { useTableSession } from '../../context/TableSessionContext.jsx';
@@ -6,6 +6,7 @@ import { ORDER_STATUS, STEPS } from '../../config/orderStatus.js';
 import { formatPaise, rupeesToPaise } from '../../lib/money.js';
 import { cn } from '../../lib/cn.js';
 import { supabase } from '../../lib/supabaseClient.js';
+import AddMore from '../../components/customer/AddMore.jsx';
 import FamilyTime from '../../components/family/FamilyTime.jsx';
 
 const TONE = {
@@ -125,6 +126,15 @@ export default function OrdersPage() {
   const [playing, setPlaying] = useState(false);
   const { token } = useParams();
   const { state } = useLocation();
+  const [adding, setAdding] = useState(false);
+  useEffect(() => {
+    if (!state?.justPlaced) return undefined;
+    // Open once, shortly after the order is placed, so the confirmation is seen first.
+    const key = `zaika-suggested-${state.justPlaced}`;
+    try { if (sessionStorage.getItem(key)) return undefined; } catch { /* private mode */ }
+    const timer = setTimeout(() => { setAdding(true); try { sessionStorage.setItem(key, '1'); } catch { /* private mode */ } }, 1500);
+    return () => clearTimeout(timer);
+  }, [state?.justPlaced]);
   const { orders, live, refreshOrders } = useTableSession();
 
   return (
@@ -156,7 +166,9 @@ export default function OrdersPage() {
           <ul className="mt-4 space-y-4">
             {orders.list.map((o) => <OrderCard key={o.id} order={o} highlight={state?.justPlaced === o.id} />)}
           </ul>
-          <button type="button" className="btn btn-primary mt-6 w-full !py-4 text-lg" onClick={() => setPlaying(true)}>👨‍👩‍👧 Enjoy Family Time</button>
+          <button type="button" className="btn btn-ghost-light mt-6 w-full !py-3" onClick={() => setAdding(true)}>➕ Add something more</button>
+          {adding && <AddMore onClose={() => setAdding(false)} />}
+          <button type="button" className="btn btn-primary mt-3 w-full !py-4 text-lg" onClick={() => setPlaying(true)}>👨‍👩‍👧 Enjoy Family Time</button>
           {playing && <FamilyTime onClose={() => setPlaying(false)} />}
         </>
       )}
