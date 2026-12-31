@@ -77,6 +77,35 @@ function TodayMoney() {
   );
 }
 
+function DayReport() {
+  const [day, setDay] = useState(() => new Date().toLocaleDateString('en-CA'));
+  const [note, setNote] = useState('');
+
+  async function download() {
+    const from = new Date(`${day}T00:00:00`);
+    const { data, error } = await supabase.from('payments').select('amount, method, verified_at, bills(bill_number, table_number)')
+      .eq('status', 'succeeded').gte('verified_at', from.toISOString()).lt('verified_at', new Date(from.getTime() + 864e5).toISOString()).order('verified_at').limit(1000);
+    if (error) return setNote('Could not load that day.');
+    if (!data.length) return setNote('No payments on that day.');
+    const rows = [['Time', 'Bill', 'Table', 'Method', 'Amount'], ...data.map((r) => [new Date(r.verified_at).toLocaleTimeString('en-GB'), r.bills?.bill_number, r.bills?.table_number, r.method, r.amount]),
+      ['', '', '', 'Total', data.reduce((t, r) => t + Number(r.amount), 0).toFixed(2)]];
+    const url = URL.createObjectURL(new Blob([rows.map((r) => r.join(',')).join('\n')], { type: 'text/csv' }));
+    Object.assign(document.createElement('a'), { href: url, download: `sales-${day}.csv` }).click();
+    URL.revokeObjectURL(url);
+    setNote('Downloaded.');
+  }
+
+  return (
+    <Panel title="Daily report" note="Opens in Excel or Google Sheets">
+      <div className="flex flex-wrap items-center gap-3">
+        <input type="date" aria-label="Report date" className="input-dark !w-auto" value={day} onChange={(e) => setDay(e.target.value)} />
+        <button type="button" className="btn btn-primary" onClick={download} disabled={!day}>Download</button>
+        <span className="text-sm text-coal-300" role="status">{note}</span>
+      </div>
+    </Panel>
+  );
+}
+
 export default function AnalyticsPage() {
   const { loading, error, data, range, setRange, live, reload } = useAnalytics();
   const rangeLabel = RANGES.find((r) => r.id === range).label.toLowerCase();
@@ -111,6 +140,7 @@ export default function AnalyticsPage() {
       {loading && !data && <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">{Array.from({ length: 8 }, (_, i) => <div key={i} className="h-24 animate-pulse rounded-2xl bg-coal-800" />)}</div>}
 
       <TodayMoney />
+      <DayReport />
       <Ratings />
 
       {data && (

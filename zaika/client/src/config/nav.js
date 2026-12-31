@@ -15,6 +15,7 @@ export const staffNav = [
   { to: '/staff/orders', label: 'Orders', icon: ClipboardList },
   { to: '/staff/requests', label: 'Requests', icon: BellRing },
   { to: '/staff/billing', label: 'Billing', icon: CreditCard },
+  { to: '/staff/more', label: 'Bookings', icon: CreditCard },
   { to: '/kitchen', label: 'Kitchen', icon: ChefHat },
 ];
 

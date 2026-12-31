@@ -19,6 +19,18 @@ export function useStaffOrders() {
   const [state, setState] = useState({ loading: true, error: null, orders: [] });
   const seen = useRef(null);                    // null until the first load, so old orders don't alert
 
+  const statuses = useRef(new Map());
+  // "Ready to serve" goes to the table's waiter, or to everyone if nobody is assigned.
+  const announceReady = async (list) => {
+    if (!list.length) return;
+    const { data } = await supabase.from('restaurant_tables').select('id, assigned_staff_id').eq('restaurant_id', rid);
+    const owner = new Map((data ?? []).map((t) => [t.id, t.assigned_staff_id]));
+    const texts = list.filter((o) => !owner.get(o.table_id) || owner.get(o.table_id) === membership.id)
+      .map((o) => `Table ${o.table_number} is ready to serve`);
+    announce(texts);
+    texts.forEach((t) => toast.success(t));
+  };
+
   const load = useCallback(async () => {
     const since = new Date(Date.now() - 24 * 3600 * 1000).toISOString();
     const { data, error } = await supabase.from('orders').select(SELECT)
@@ -36,6 +48,8 @@ export function useStaffOrders() {
       announce(fresh.map(orderText));
       fresh.forEach((o) => toast.success(orderText(o)));
     }
+    announceReady(orders.filter((o) => o.status === 'ready' && statuses.current.has(o.id) && statuses.current.get(o.id) !== 'ready'));
+    statuses.current = new Map(orders.map((o) => [o.id, o.status]));
     seen.current = new Set(orders.map((o) => o.id));
     setState({ loading: false, error: null, orders });
   }, [rid]); // eslint-disable-line react-hooks/exhaustive-deps

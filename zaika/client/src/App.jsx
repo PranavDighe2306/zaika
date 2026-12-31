@@ -12,6 +12,8 @@ import CartPage from './pages/customer/CartPage.jsx';
 import OrdersPage from './pages/customer/OrdersPage.jsx';
 import BillPage from './pages/customer/BillPage.jsx';
 import StaffBilling from './pages/staff/StaffBillingPage.jsx';
+import StaffExtras from './pages/staff/StaffExtrasPage.jsx';
+import BookPage from './pages/BookPage.jsx';
 import StaffFloor from './pages/staff/StaffFloorPage.jsx';
 import StaffOrders from './pages/staff/StaffOrdersPage.jsx';
 import StaffRequests from './pages/staff/StaffRequestsPage.jsx';
@@ -29,6 +31,7 @@ export default function App() {
       <ToastProvider>
         <Routes>
           <Route path="/" element={<Home />} />
+          <Route path="/book" element={<BookPage />} />
           <Route path="/login" element={<Login />} />
 
           {/* Customer: reached through the table QR code. No account needed. */}
@@ -46,6 +49,7 @@ export default function App() {
               <Route path="orders" element={<StaffOrders />} />
               <Route path="requests" element={<StaffRequests />} />
               <Route path="billing" element={<StaffBilling />} />
+                <Route path="more" element={<StaffExtras />} />
             </Route>
           </Route>
 
