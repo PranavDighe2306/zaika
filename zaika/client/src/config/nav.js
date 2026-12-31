@@ -15,10 +15,12 @@ export const staffNav = [
   { to: '/staff/orders', label: 'Orders', icon: ClipboardList },
   { to: '/staff/requests', label: 'Requests', icon: BellRing },
   { to: '/staff/billing', label: 'Billing', icon: CreditCard },
+  { to: '/kitchen', label: 'Kitchen', icon: ChefHat },
 ];
 
 export const kitchenNav = [
   { to: '/kitchen', label: 'All stations', icon: ChefHat, end: true },
+  { to: '/staff', label: 'Floor', icon: LayoutGrid, end: true },
 ];
 
 export const adminNav = [

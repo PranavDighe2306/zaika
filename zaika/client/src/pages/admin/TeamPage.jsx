@@ -57,7 +57,7 @@ function AddMemberForm({ onDone, onClose }) {
       {field('m-pass', 'Temporary password', <input id="m-pass" type="password" autoComplete="new-password" className="input-dark" value={v.password} onChange={set('password')} />, errors.password)}
       {field('m-role', 'Role',
         <select id="m-role" className="input-dark" value={v.role} onChange={set('role')}>
-          {Object.entries(ROLE_LABEL).map(([k, l]) => <option key={k} value={k}>{l}</option>)}
+          {Object.entries(ROLE_LABEL).filter(([k]) => k !== 'kitchen').map(([k, l]) => <option key={k} value={k}>{l}</option>)}
         </select>)}
       {v.role === 'kitchen' && field('m-station', 'Station',
         <select id="m-station" className="input-dark" value={v.station} onChange={set('station')}>
