@@ -26,6 +26,7 @@ export const kitchenNav = [
 
 export const adminNav = [
   { to: '/admin', label: 'Analytics', icon: BarChart3, end: true },
+  { to: '/admin/orders', label: 'Orders', icon: ClipboardList },
   { to: '/admin/floor', label: 'Floor & tables', icon: Table2 },
   { to: '/admin/menu', label: 'Menu', icon: BookOpen },
   { to: '/admin/team', label: 'Team', icon: Users, roles: ['admin'] },

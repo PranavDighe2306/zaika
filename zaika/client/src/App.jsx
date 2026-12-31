@@ -63,6 +63,7 @@ export default function App() {
             <Route path="/admin" element={<DashboardShell title="Admin" nav={adminNav} />}>
               <Route index element={<AdminAnalytics />} />
               <Route path="floor" element={<FloorPage />} />
+              <Route path="orders" element={<StaffOrders />} />
               <Route path="menu" element={<AdminMenu />} />
               <Route element={<RequireRole allow={ACCESS.adminOnly} />}>
                 <Route path="team" element={<TeamPage />} />
