@@ -15,7 +15,8 @@ export const staffNav = [
   { to: '/staff/orders', label: 'Orders', icon: ClipboardList },
   { to: '/staff/requests', label: 'Requests', icon: BellRing },
   { to: '/staff/billing', label: 'Billing', icon: CreditCard },
-  { to: '/staff/more', label: 'Bookings', icon: CreditCard },
+  { to: '/staff/more', label: 'Queue', icon: ClipboardList },
+  { to: '/staff/help', label: 'Help', icon: BookOpen },
   { to: '/kitchen', label: 'Kitchen', icon: ChefHat },
 ];
 
@@ -27,6 +28,7 @@ export const kitchenNav = [
 export const adminNav = [
   { to: '/admin', label: 'Analytics', icon: BarChart3, end: true },
   { to: '/admin/orders', label: 'Orders', icon: ClipboardList },
+  { to: '/admin/help', label: 'Help', icon: BookOpen },
   { to: '/admin/floor', label: 'Floor & tables', icon: Table2 },
   { to: '/admin/menu', label: 'Menu', icon: BookOpen },
   { to: '/admin/team', label: 'Team', icon: Users, roles: ['admin'] },

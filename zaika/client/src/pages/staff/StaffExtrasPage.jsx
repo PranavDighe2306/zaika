@@ -10,8 +10,12 @@ export default function StaffExtrasPage() {
   const rid = membership.restaurant_id;
   const [bookings, setBookings] = useState([]);
   const [dishes, setDishes] = useState([]);
+  const [queue, setQueue] = useState([]);
 
   const load = useCallback(async () => {
+    const q = await supabase.from('queue').select('id, section, number, name, guests').eq('restaurant_id', rid).eq('status', 'waiting')
+      .gte('created_at', new Date(Date.now() - 3 * 3600e3).toISOString()).order('created_at');
+    if (q.data) setQueue(q.data);
     const [b, d] = await Promise.all([
       supabase.from('bookings').select('id, name, phone, visit_at, guests, status').eq('restaurant_id', rid)
         .neq('status', 'cancelled').gte('visit_at', new Date(Date.now() - 3 * 3600e3).toISOString()).order('visit_at'),
@@ -34,7 +38,20 @@ export default function StaffExtrasPage() {
 
   return (
     <div>
-      <h1 className="font-display text-3xl font-bold text-cream">Bookings</h1>
+      <h1 className="font-display text-3xl font-bold text-cream">Waiting queue</h1>
+      {queue.length === 0 && <p className="mt-2 text-coal-300">Nobody is waiting.</p>}
+      <ul className="mt-3 space-y-2">
+        {queue.map((q) => (
+          <li key={q.id} className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-coal-600 bg-coal-800 p-4 text-cream">
+            <span className="font-semibold">{q.section} #{q.number} · {q.name} · {q.guests} guests</span>
+            <span className="flex gap-2">
+              <button className="btn btn-primary !py-1.5" onClick={() => run(supabase.from('queue').update({ status: 'seated' }).eq('id', q.id))}>Seat</button>
+              <button className="btn btn-ghost-dark !py-1.5" onClick={() => run(supabase.from('queue').update({ status: 'left' }).eq('id', q.id))}>Remove</button>
+            </span>
+          </li>
+        ))}
+      </ul>
+      <h2 className="mt-8 font-display text-2xl font-bold text-cream">Bookings</h2>
       {bookings.length === 0 && <p className="mt-2 text-coal-300">No upcoming bookings.</p>}
       <ul className="mt-3 space-y-2">
         {bookings.map((b) => (

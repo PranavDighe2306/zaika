@@ -50,6 +50,7 @@ export default function Home() {
           ))}
         </ol>
         <div className="mt-10 text-center">
+          <Link to="/queue" className="btn btn-primary mr-3">Join waiting queue</Link>
           <Link to="/book" className="btn btn-primary mr-3">Book a table</Link>
           <Link to="/login" className="btn btn-ghost-light"><ChefHat size={16} /> Staff sign in</Link>
         </div>

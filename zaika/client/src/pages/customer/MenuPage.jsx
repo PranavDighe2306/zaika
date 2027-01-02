@@ -8,6 +8,8 @@ import CartBar from '../../components/customer/CartBar.jsx';
 import { supabase } from '../../lib/supabaseClient.js';
 import { cn } from '../../lib/cn.js';
 
+const CATEGORY_MR = { Starters: 'स्टार्टर्स', 'Main Course': 'मुख्य जेवण', Breads: 'रोटी आणि नान', Rice: 'भात आणि बिर्याणी', Drinks: 'पेये', Desserts: 'गोड पदार्थ' };
+
 export default function MenuPage() {
   const [query, setQuery] = useState('');
   const [categoryId, setCategoryId] = useState('all');
@@ -77,7 +79,7 @@ export default function MenuPage() {
                   : 'border-cream-line bg-cream-card text-ink-soft hover:bg-cream-deep'
               )}
             >
-              {c.name}
+              {(mr && (c.id === 'all' ? 'सर्व' : CATEGORY_MR[c.name])) || c.name}
             </button>
           ))}
         </div>
@@ -119,7 +121,7 @@ export default function MenuPage() {
           )}
           {sections.map((s) => (
             <section key={s.id} className="mt-6" aria-labelledby={`cat-${s.id}`}>
-              <h2 id={`cat-${s.id}`} className="mb-3 font-display text-2xl font-bold text-ink">{s.name}</h2>
+              <h2 id={`cat-${s.id}`} className="mb-3 font-display text-2xl font-bold text-ink">{(mr && CATEGORY_MR[s.name]) || s.name}</h2>
               <div className="space-y-3">{s.items.map((i) => <DishCard key={i.id} item={i} mr={mr} />)}</div>
             </section>
           ))}

@@ -14,6 +14,8 @@ import BillPage from './pages/customer/BillPage.jsx';
 import StaffBilling from './pages/staff/StaffBillingPage.jsx';
 import StaffExtras from './pages/staff/StaffExtrasPage.jsx';
 import BookPage from './pages/BookPage.jsx';
+import QueuePage from './pages/QueuePage.jsx';
+import HelpPage from './pages/staff/HelpPage.jsx';
 import StaffFloor from './pages/staff/StaffFloorPage.jsx';
 import StaffOrders from './pages/staff/StaffOrdersPage.jsx';
 import StaffRequests from './pages/staff/StaffRequestsPage.jsx';
@@ -32,6 +34,7 @@ export default function App() {
         <Routes>
           <Route path="/" element={<Home />} />
           <Route path="/book" element={<BookPage />} />
+          <Route path="/queue" element={<QueuePage />} />
           <Route path="/login" element={<Login />} />
 
           {/* Customer: reached through the table QR code. No account needed. */}
@@ -50,6 +53,7 @@ export default function App() {
               <Route path="requests" element={<StaffRequests />} />
               <Route path="billing" element={<StaffBilling />} />
                 <Route path="more" element={<StaffExtras />} />
+                <Route path="help" element={<HelpPage />} />
             </Route>
           </Route>
 
@@ -62,6 +66,7 @@ export default function App() {
           <Route element={<RequireRole allow={ACCESS.admin} />}>
             <Route path="/admin" element={<DashboardShell title="Admin" nav={adminNav} />}>
               <Route index element={<AdminAnalytics />} />
+              <Route path="help" element={<HelpPage />} />
               <Route path="floor" element={<FloorPage />} />
               <Route path="orders" element={<StaffOrders />} />
               <Route path="menu" element={<AdminMenu />} />
